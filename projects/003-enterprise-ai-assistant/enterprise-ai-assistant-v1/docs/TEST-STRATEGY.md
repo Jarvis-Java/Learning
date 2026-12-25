@@ -1,20 +1,20 @@
 # Test strategy
 
-## Fast tests
-- Pure unit tests for validation, normalization, chunking, prompt safety and budget calculations.
-- Repository/service tests for ownership predicates and SQL parameter binding.
-- Controller tests for authentication, validation and 404 behavior.
+## Data portability addition
 
-## Integration tests
-Run PostgreSQL/pgvector through Testcontainers in CI or a disposable local environment. Verify schema creation, transaction boundaries, cascade deletion, tenant isolation, vector metadata filtering and feedback upsert semantics against the actual database engine.
+- Controller test verifies that the authenticated principal is forwarded as the
+  export owner, the JSON response is returned as an attachment and caching is
+  disabled.
+- Service queries must always constrain data through the authenticated owner's
+  conversations. Add PostgreSQL integration coverage for two principals before
+  production deployment, including an empty export and conversations with no
+  messages.
+- Verify deterministic ordering and ensure no rows belonging to another owner
+  appear in the serialized response.
 
-## Security regression suite
-- Alice cannot list Bob's conversations, messages or feedback.
-- Alice cannot submit feedback for Bob's assistant message even if she knows both IDs.
-- User messages cannot be rated through the feedback endpoint.
-- Missing authentication is rejected.
-- Ratings outside 1..5 and comments over 1,000 characters are rejected.
-- Repeated submission updates one row; concurrent submission does not create duplicates.
+## Existing test layers
 
-## Evaluation
-Run deterministic retrieval regression cases on every retrieval change. Track precision/recall/F1 and empty-result rate; separately review human feedback. Neither metric family alone proves answer factuality.
+- Unit tests for service rules and validation.
+- MVC/controller tests for HTTP contracts and security context propagation.
+- PostgreSQL integration tests for SQL constraints and tenant isolation.
+- CI runs Maven verification on pull requests.
