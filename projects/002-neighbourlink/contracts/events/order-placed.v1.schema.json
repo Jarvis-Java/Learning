@@ -1,0 +1,19 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "title":"OrderPlaced.v1",
+ "type":"object",
+ "required":["eventId","eventType","eventVersion","occurredAt","tenantId","correlationId","aggregateId","payload"],
+ "properties":{
+  "eventId":{"type":"string","format":"uuid"},
+  "eventType":{"const":"OrderPlaced"},
+  "eventVersion":{"const":1},
+  "occurredAt":{"type":"string","format":"date-time"},
+  "tenantId":{"type":"string","format":"uuid"},
+  "correlationId":{"type":"string"},
+  "aggregateId":{"type":"string","format":"uuid"},
+  "payload":{"type":"object","required":["customerId","storeId","currency","totalAmount"],"properties":{
+    "customerId":{"type":"string","format":"uuid"},"storeId":{"type":"string","format":"uuid"},
+    "currency":{"type":"string","minLength":3,"maxLength":3},"totalAmount":{"type":"number","minimum":0}
+  }}
+ }
+}

@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: NeighbourLink API
+  version: 0.1.0
+  description: Hyperlocal commerce discovery and order API.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/stores/nearby:
+    get:
+      summary: Find nearby active stores
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: {type: number, minimum: -90, maximum: 90}
+        - in: query
+          name: lon
+          required: true
+          schema: {type: number, minimum: -180, maximum: 180}
+        - in: query
+          name: radiusKm
+          schema: {type: number, minimum: 0.1, maximum: 50, default: 5}
+        - in: query
+          name: category
+          schema: {type: string}
+      responses:
+        "200": {description: Nearby stores}
+        "400": {description: Invalid coordinates or radius}
+  /api/v1/stores/{storeId}/products:
+    get:
+      summary: List store products
+      parameters:
+        - in: path
+          name: storeId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200": {description: Store product list}

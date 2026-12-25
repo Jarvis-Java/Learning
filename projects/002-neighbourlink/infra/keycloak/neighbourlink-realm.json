@@ -1,0 +1,209 @@
+{
+  "realm": "neighbourlink",
+  "enabled": true,
+  "displayName": "NeighbourLink Local",
+  "roles": {
+    "realm": [
+      {
+        "name": "PLATFORM_ADMIN",
+        "description": "Local platform administrator"
+      },
+      {
+        "name": "CUSTOMER",
+        "description": "Customer role"
+      },
+      {
+        "name": "MERCHANT_OWNER",
+        "description": "Merchant owner role"
+      },
+      {
+        "name": "STORE_OPERATOR",
+        "description": "Store operator role"
+      },
+      {
+        "name": "DELIVERY_PARTNER",
+        "description": "Delivery partner role"
+      },
+      {
+        "name": "SUPPORT_AGENT",
+        "description": "Support agent role"
+      },
+      {
+        "name": "FINANCE_AUDITOR",
+        "description": "Finance auditor role"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "neighbourlink-api",
+      "name": "NeighbourLink API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "protocolMappers": [
+        {
+          "name": "neighbourlink-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "neighbourlink-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant-id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "tenant_id",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "demo.customer",
+      "enabled": true,
+      "email": "demo.customer@neighbourlink.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Customer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NeighbourLink-Local-Only-123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "CUSTOMER"
+      ],
+      "id": "52000000-0000-0000-0000-000000000003",
+      "attributes": {
+        "tenant_id": [
+          "53000000-0000-0000-0000-000000000001"
+        ]
+      }
+    },
+    {
+      "username": "demo.merchant",
+      "enabled": true,
+      "email": "demo.merchant@neighbourlink.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Merchant",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NeighbourLink-Local-Only-123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MERCHANT_OWNER",
+        "STORE_OPERATOR"
+      ],
+      "id": "52000000-0000-0000-0000-000000000001",
+      "attributes": {
+        "tenant_id": [
+          "53000000-0000-0000-0000-000000000001"
+        ]
+      }
+    },
+    {
+      "username": "demo.delivery",
+      "enabled": true,
+      "email": "demo.delivery@neighbourlink.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Delivery",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NeighbourLink-Local-Only-123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "DELIVERY_PARTNER"
+      ],
+      "id": "52000000-0000-0000-0000-000000000004",
+      "attributes": {
+        "tenant_id": [
+          "53000000-0000-0000-0000-000000000001"
+        ]
+      }
+    },
+    {
+      "username": "demo.admin",
+      "enabled": true,
+      "email": "demo.admin@neighbourlink.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NeighbourLink-Local-Only-123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PLATFORM_ADMIN"
+      ],
+      "id": "52000000-0000-0000-0000-000000000005",
+      "attributes": {
+        "tenant_id": [
+          "53000000-0000-0000-0000-000000000001"
+        ]
+      }
+    },
+    {
+      "id": "52000000-0000-0000-0000-000000000002",
+      "username": "demo.merchant2",
+      "enabled": true,
+      "email": "demo.merchant2@neighbourlink.local",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Merchant Two",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "NeighbourLink-Local-Only-123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MERCHANT_OWNER",
+        "STORE_OPERATOR"
+      ],
+      "attributes": {
+        "tenant_id": [
+          "53000000-0000-0000-0000-000000000001"
+        ]
+      }
+    }
+  ]
+}
