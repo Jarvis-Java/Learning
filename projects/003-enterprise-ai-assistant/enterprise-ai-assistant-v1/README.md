@@ -44,3 +44,11 @@ See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISO
 ## Feedback and quality signals
 
 The API supports owner-scoped ratings on assistant messages. See [docs/FEEDBACK-AND-QUALITY.md](docs/FEEDBACK-AND-QUALITY.md) and import `postman/feedback-api.postman_collection.json` for examples. Feedback is subjective and must not be treated as a factuality label.
+
+
+## Retention governance
+
+Conversation retention defaults to 180 days and can be configured with
+`APP_CONVERSATION_RETENTION_DAYS` (30–3650). Configure a separate admin account
+using `APP_ADMIN_USERNAME` and `APP_ADMIN_PASSWORD` to access the admin-only
+preview and explicit purge endpoints. See [docs/RETENTION-GOVERNANCE.md](docs/RETENTION-GOVERNANCE.md).
