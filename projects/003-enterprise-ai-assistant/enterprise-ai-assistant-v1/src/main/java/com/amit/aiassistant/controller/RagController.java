@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,10 +24,10 @@ public class RagController {
     }
 
     @PostMapping("/ask")
-    public RagAnswer ask(@Valid @RequestBody Question request) {
-        List<Document> matches = knowledge.search(request.question(), 5);
+    public RagAnswer ask(@Valid @RequestBody Question request, Authentication authentication) {
+        List<Document> matches = knowledge.search(authentication.getName(), request.question(), 5);
         if (matches.isEmpty()) {
-            return new RagAnswer("No relevant information was found in the knowledge base.", List.of());
+            return new RagAnswer("No relevant information was found in your knowledge base.", List.of());
         }
 
         String context = matches.stream()
