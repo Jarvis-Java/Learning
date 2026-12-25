@@ -85,3 +85,9 @@
 - Consolidated saga worker configuration and added Compose environment wiring.
 - Documented confidential Keycloak client provisioning, audience/role requirements and downstream authorization qualification.
 - Runtime service-token, audience, role, concurrency and downstream integration tests remain required; do not enable until those gates pass.
+
+
+## V14 — autonomous compensation lifecycle finalization
+- Added a shared transactional finalizer for completed compensation task sets.
+- Both operator-triggered retries and the scheduled worker now transition eligible orders to CANCELLED and mark their checkout saga COMPENSATED only after every durable compensation task is complete.
+- Kept the worker disabled by default and documented remaining downstream authorization and runtime verification gates.
