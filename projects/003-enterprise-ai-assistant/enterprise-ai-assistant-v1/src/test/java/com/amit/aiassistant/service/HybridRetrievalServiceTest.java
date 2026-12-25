@@ -19,15 +19,15 @@ class HybridRetrievalServiceTest {
                 Map.of("source", "overview.md", "documentId", "doc-2", "chunk", 1));
         Document lexicalOnly = new Document("PostgreSQL index maintenance and query tuning",
                 Map.of("source", "database.md", "documentId", "doc-3", "chunk", 2));
-        when(knowledge.search("alice", "PostgreSQL vector index", 8)).thenReturn(List.of(shared, semanticOnly));
-        when(knowledge.search("alice", "keywords postgresql vector index", 8)).thenReturn(List.of(shared, lexicalOnly));
+        when(knowledge.search("alice", "PostgreSQL vector index", 12)).thenReturn(List.of(shared, semanticOnly));
+        when(knowledge.search("alice", "keywords postgresql vector index", 12)).thenReturn(List.of(shared, lexicalOnly));
 
         var results = new HybridRetrievalService(knowledge).retrieve("alice", "PostgreSQL vector index", 3);
 
         assertThat(results).hasSize(3);
         assertThat(results.getFirst().source()).isEqualTo("architecture.md");
         assertThat(results.getFirst().fusionScore()).isGreaterThan(results.get(1).fusionScore());
-        verify(knowledge, times(2)).search(eq("alice"), anyString(), eq(8));
+        verify(knowledge, times(2)).search(eq("alice"), anyString(), eq(12));
     }
 
     @Test
