@@ -53,6 +53,22 @@ public class CompensationRetryService {
             orderId, Math.max(1, Math.min(limit, 50)));
     }
 
+    public List<Task> dueTasksForWorker(int limit) {
+        return jdbc.query("""
+            SELECT id, order_id, action_type, dedupe_key, payload::text AS payload,
+                   attempts, max_attempts, next_attempt_at, last_error
+              FROM checkout_compensation_task
+             WHERE state='PENDING' AND next_attempt_at <= now() AND attempts < max_attempts
+             ORDER BY next_attempt_at, created_at
+             LIMIT ?
+            """, (rs, n) -> new Task(rs.getObject("id", UUID.class),
+                rs.getObject("order_id", UUID.class), rs.getString("action_type"),
+                rs.getString("dedupe_key"), readPayload(rs.getString("payload")),
+                rs.getInt("attempts"), rs.getInt("max_attempts"),
+                rs.getTimestamp("next_attempt_at").toInstant(), rs.getString("last_error")),
+            Math.max(1, Math.min(limit, 100)));
+    }
+
     @Transactional
     public boolean claim(UUID taskId, String actor) {
         return jdbc.update("""

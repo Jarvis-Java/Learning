@@ -46,5 +46,12 @@ app:
     recovery-timeout-minutes: ${APP_SAGA_RECOVERY_TIMEOUT_MINUTES:5}
     recovery-scan-ms: ${APP_SAGA_RECOVERY_SCAN_MS:60000}
 
-  saga:
+
     compensation-lease-scan-ms: ${APP_SAGA_COMPENSATION_LEASE_SCAN_MS:30000}
+    worker:
+      enabled: ${APP_SAGA_WORKER_ENABLED:false}
+      poll-interval-ms: ${APP_SAGA_WORKER_POLL_INTERVAL_MS:15000}
+      batch-size: ${APP_SAGA_WORKER_BATCH_SIZE:20}
+      token-uri: ${OIDC_TOKEN_URI:}
+      client-id: ${SAGA_WORKER_CLIENT_ID:}
+      client-secret: ${SAGA_WORKER_CLIENT_SECRET:}
