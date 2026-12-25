@@ -12,6 +12,7 @@ import java.util.Map;
 @Component
 public class CompensationRecoveryWorker {
     private final CompensationRetryService retries;
+    private final CompensationCompletionService completion;
     private final CompensationWorkerTokenClient tokens;
     private final String inventory;
     private final String payment;
@@ -19,13 +20,15 @@ public class CompensationRecoveryWorker {
     private final boolean enabled;
     private final int batchSize;
 
-    public CompensationRecoveryWorker(CompensationRetryService retries, CompensationWorkerTokenClient tokens,
+    public CompensationRecoveryWorker(CompensationRetryService retries, CompensationCompletionService completion,
+            CompensationWorkerTokenClient tokens,
             @Value("${app.services.inventory-url}") String inventory,
             @Value("${app.services.payment-url}") String payment,
             @Value("${app.services.fulfillment-url}") String fulfillment,
             @Value("${app.saga.worker.enabled:false}") boolean enabled,
             @Value("${app.saga.worker.batch-size:20}") int batchSize) {
         this.retries = retries;
+        this.completion = completion;
         this.tokens = tokens;
         this.inventory = inventory;
         this.payment = payment;
@@ -48,6 +51,7 @@ public class CompensationRecoveryWorker {
             try {
                 execute(task, http);
                 retries.complete(task.id());
+                completion.finalizeIfComplete(task.orderId());
             } catch (Exception failure) {
                 retries.failed(task.id(), failure.getMessage());
             }

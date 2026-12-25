@@ -25,21 +25,19 @@ import java.util.UUID;
 public class CheckoutSagaOperationsController {
     private final CheckoutSagaService sagas;
     private final CompensationRetryService retries;
-    private final OrderRepository orders;
-    private final OrderApplicationService orderService;
+    private final CompensationCompletionService completion;
     private final String inventory;
     private final String payment;
     private final String fulfillment;
 
     public CheckoutSagaOperationsController(CheckoutSagaService sagas, CompensationRetryService retries,
-            OrderRepository orders, OrderApplicationService orderService,
+            CompensationCompletionService completion,
             @Value("${app.services.inventory-url}") String inventory,
             @Value("${app.services.payment-url}") String payment,
             @Value("${app.services.fulfillment-url}") String fulfillment) {
         this.sagas = sagas;
         this.retries = retries;
-        this.orders = orders;
-        this.orderService = orderService;
+        this.completion = completion;
         this.inventory = inventory;
         this.payment = payment;
         this.fulfillment = fulfillment;
@@ -90,13 +88,7 @@ public class CheckoutSagaOperationsController {
             }
         }
 
-        if (retries.allTasksCompleted(orderId)) {
-            var order = orders.findById(orderId).orElseThrow();
-            if (order.getStatus() == OrderLifecycle.COMPENSATION_REQUIRED) {
-                orderService.transition(orderId, OrderLifecycle.CANCELLED);
-            }
-            sagas.compensated(orderId);
-        }
+        completion.finalizeIfComplete(orderId);
         return new RetryResponse(orderId, completed, failed, skipped, outcomes);
     }
 
