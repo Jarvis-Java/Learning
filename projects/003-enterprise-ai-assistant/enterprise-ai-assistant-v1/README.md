@@ -1,108 +1,64 @@
-# Enterprise AI Assistant — V1 Full Project
+# Enterprise AI Assistant — Java 25 / Spring AI
 
-A single integrated Java 25 + Spring Boot 4.2.1 + Spring AI 2.1.1 learning application. It includes chat, streaming, structured output, Java tool calling, persisted conversations, text/PDF ingestion, embeddings, pgvector semantic search, RAG, HTTP Basic security, validation, API error handling, Actuator and Micrometer metrics.
-
-> **Compatibility:** Spring AI 2.1.x requires Spring Boot 4.2.x and Java 17+. This project targets Java 25. For Spring Boot 3.5.x use Spring AI 1.1.x instead; do not mix those release trains.
+A learning-oriented enterprise AI assistant built with Java 25, Spring Boot 4.2.x and Spring AI 2.1.x. The application demonstrates chat, streaming, structured output, Java tool calling, persisted conversations, document ingestion, embeddings, pgvector semantic search and retrieval-augmented generation (RAG).
 
 ## Features
 
-| Capability | Included implementation |
-|---|---|
-| Chat | `POST /api/v1/chat` |
-| Streaming | `GET /api/v1/chat/stream` (SSE) |
-| Structured output | `POST /api/v1/chat/plan` -> `TaskPlan` record |
-| Tool calling | Optional demo order lookup and India time tools |
-| Conversation memory | PostgreSQL history, owner-scoped list/read/delete |
-| Embeddings/vector store | Spring AI embedding model + pgvector |
-| RAG | Text/PDF ingestion, chunking, semantic search, grounded Q&A |
-| Security | Configurable HTTP Basic authentication |
-| Validation/errors | Jakarta validation + ProblemDetail handler |
-| Observability | Actuator, Micrometer, Prometheus endpoint |
-| Local infrastructure | Docker Compose PostgreSQL with pgvector |
+- Chat API, SSE streaming and structured task-plan output.
+- Optional Java function calling.
+- PostgreSQL-backed conversation history with owner-scoped conversation operations.
+- Text and PDF ingestion, chunking, embeddings, pgvector similarity search and grounded RAG.
+- Per-authenticated-principal knowledge isolation: ingestion writes an opaque tenant key to vector metadata and all search paths apply a matching metadata filter.
+- HTTP Basic learning authentication, request validation, ProblemDetail errors and correlation IDs.
+- Actuator, Micrometer metrics, Docker Compose and JDK 25 CI workflow.
+- Production profile and operational/release documentation.
 
-## Prerequisites
+## Requirements
 
-- JDK 25 (set IntelliJ Project SDK and Maven importer JDK to 25)
+- JDK 25
 - Maven 3.9+
-- Docker Desktop or PostgreSQL 17 with pgvector
-- An OpenAI API key **or** local Ollama installation with chat and embedding models
+- Docker Desktop / Docker Engine
+- OpenAI API key, or a local Ollama installation with compatible chat and embedding models
 
-## Run locally
+## Local setup
 
-1. Copy `.env.example` to `.env` and configure secrets. Never commit `.env`.
-2. Start PostgreSQL: `docker compose up -d postgres`.
-3. Export the variables from `.env` in your shell/IDE run configuration.
-4. Build: `mvn clean verify`.
-5. Run: `mvn spring-boot:run`.
-6. Health: `http://localhost:8080/actuator/health` (public).
-7. Import `postman/Enterprise-AI-Assistant.postman_collection.json` into Postman.
+1. Copy `.env.example` to `.env`; never commit secrets.
+2. Start PostgreSQL with pgvector: `docker compose up -d postgres`.
+3. Configure environment variables from `.env` in your shell or IntelliJ run configuration.
+4. Run `mvn clean verify`.
+5. Start with `mvn spring-boot:run`.
+6. Health endpoint: `http://localhost:8080/actuator/health`.
+7. Import `postman/Enterprise-AI-Assistant.postman_collection.json`.
 
-Default local-only Basic Auth is `developer` / `change-me`. Override `APP_USERNAME` and `APP_PASSWORD` before use. The default is not suitable for any shared or production environment.
+Local demo credentials are `developer / change-me`; override them before sharing the application. This sample Basic Auth setup is not a production identity solution.
 
-### OpenAI provider
+## Knowledge-base isolation
 
-Set `AI_CHAT_PROVIDER=openai`, `AI_EMBEDDING_PROVIDER=openai` and provide `OPENAI_API_KEY`. The default embedding dimension is 1536 for `text-embedding-3-small`.
+The authenticated principal determines the knowledge namespace. Each document chunk stores a SHA-256 tenant key; text search, PDF ingestion, chat RAG and standalone RAG all use that same principal-scoped filter. Previously ingested shared chunks without tenant metadata must be re-ingested after this change. See [TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md).
 
-### Ollama provider
+## APIs
 
-Install and start Ollama, pull a chat model and `nomic-embed-text`, then set both provider variables to `ollama`. Set `EMBEDDING_DIMENSIONS` to the actual output dimension of your selected embedding model and ensure the pgvector schema is initialized consistently. If switching embedding dimensions after data has been stored, recreate the vector-store table only after backing up any data you need.
+- `POST /api/v1/chat`
+- `GET /api/v1/chat/stream?message=...`
+- `POST /api/v1/chat/plan`
+- `GET /api/v1/conversations`
+- `GET /api/v1/conversations/{id}/messages`
+- `DELETE /api/v1/conversations/{id}`
+- `POST /api/v1/knowledge/text`
+- `POST /api/v1/knowledge/pdf`
+- `GET /api/v1/knowledge/search?query=...`
+- `POST /api/v1/rag/ask`
 
-## API quick start
+## Security and production limitations
 
-```bash
-curl -u developer:change-me http://localhost:8080/api/v1/health
+Tenant scoping in this iteration is based on the authenticated principal and Spring AI vector metadata filters. It is not a complete enterprise identity/authorization system. Production should use OIDC/JWT with a trusted tenant claim, immutable tenant IDs, external secret management, distributed rate limits and token budgets, document malware scanning, retention/deletion workflows, and security/load/model evaluation. The prompt-safety phrase filter is illustrative and cannot guarantee prompt-injection prevention.
 
-curl -u developer:change-me -H 'Content-Type: application/json' \
-  -d '{"message":"Explain Spring AI","useKnowledgeBase":false,"enableTools":false}' \
-  http://localhost:8080/api/v1/chat
+See [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
 
-curl -u developer:change-me -H 'Content-Type: application/json' \
-  -d '{"source":"engineering-handbook","text":"Spring AI supports chat models, embeddings, vector stores and tools."}' \
-  http://localhost:8080/api/v1/knowledge/text
-
-curl -u developer:change-me -H 'Content-Type: application/json' \
-  -d '{"question":"What does Spring AI support?"}' \
-  http://localhost:8080/api/v1/rag/ask
-```
-
-## PDF ingestion
+## Build and test
 
 ```bash
-curl -u developer:change-me -F 'file=@./sample.pdf' http://localhost:8080/api/v1/knowledge/pdf
+mvn clean verify
 ```
 
-Only text-based PDFs are supported by this V1 extraction flow. Scanned PDFs require OCR, which is a planned extension.
-
-## Important implementation boundaries
-
-- Conversation history is persisted in PostgreSQL and sent as bounded transcript context. This is a simple application-managed memory strategy, not a replacement for Spring AI's advanced Session Memory API.
-- The RAG flow is implemented with Spring AI `VectorStore`; ingestion is synchronous in this learning edition.
-- The demo tools use fixed sample data and have no external side effects.
-- Basic Auth is intentionally simple for local learning. Production should use OIDC/JWT and role/tenant authorization.
-- Prompt safety checks are illustrative and cannot guarantee prompt-injection prevention.
-- Model calls require valid provider credentials and network/model availability. Without them the application can start but AI endpoints will fail at model invocation.
-
-## Project layout
-
-```text
-src/main/java/com/amit/aiassistant/
-  config/       AI and security configuration
-  controller/   REST endpoints
-  dto/          request/response records
-  ai/tools/     Java functions exposed to the model
-  repository/   JDBC conversation persistence
-  service/      chat, RAG, documents, chunking and input safety
-  exception/    centralized ProblemDetail responses
-src/main/resources/schema.sql
-src/test/java/  unit tests
-postman/        API collection
-docs/           architecture and curriculum
-```
-
-## Testing
-
-Run `mvn test` or `mvn clean verify`. The included tests cover chunking, input validation and the health endpoint. Add PostgreSQL/Testcontainers integration tests and model-evaluation tests before production deployment.
-
-## Curriculum
-
-See [`docs/CURRICULUM.md`](docs/CURRICULUM.md) for the Java 21/24/25/27 comparison track and step-by-step Spring AI learning sequence. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for runtime and security design.
+The CI workflow runs this command with JDK 25 and a PostgreSQL/pgvector service. Model-backed endpoints require a configured provider and are not called by unit tests.

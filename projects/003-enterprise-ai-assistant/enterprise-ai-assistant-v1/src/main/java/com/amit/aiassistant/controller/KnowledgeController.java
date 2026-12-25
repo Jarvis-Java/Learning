@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.ai.document.Document;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,24 +27,24 @@ public class KnowledgeController {
     }
 
     @PostMapping("/text")
-    public DocumentIngestResponse ingestText(@Valid @RequestBody TextIngestRequest request) {
-        int count = documents.ingestText(request.source(), request.text());
+    public DocumentIngestResponse ingestText(@Valid @RequestBody TextIngestRequest request,
+                                              Authentication authentication) {
+        int count = documents.ingestText(authentication.getName(), request.source(), request.text());
         return new DocumentIngestResponse(request.source(), count, "INGESTED");
     }
 
     @PostMapping(value = "/pdf", consumes = "multipart/form-data")
-    public DocumentIngestResponse ingestPdf(@RequestPart("file") MultipartFile file) throws IOException {
-        int count = documents.ingestPdf(file);
+    public DocumentIngestResponse ingestPdf(@RequestPart("file") MultipartFile file,
+                                             Authentication authentication) throws IOException {
+        int count = documents.ingestPdf(authentication.getName(), file);
         return new DocumentIngestResponse(file.getOriginalFilename(), count, "INGESTED");
     }
 
     @GetMapping("/search")
     public List<SearchResult> search(@RequestParam @NotBlank @Size(max = 2000) String query,
-                                     @RequestParam(defaultValue = "5") int topK) {
-        if (topK < 1 || topK > 20) {
-            throw new IllegalArgumentException("topK must be between 1 and 20");
-        }
-        List<Document> matches = knowledge.search(query, topK);
+                                     @RequestParam(defaultValue = "5") int topK,
+                                     Authentication authentication) {
+        List<Document> matches = knowledge.search(authentication.getName(), query, topK);
         return matches.stream().map(d -> new SearchResult(d.getText(), d.getMetadata())).toList();
     }
 
