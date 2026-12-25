@@ -131,6 +131,17 @@ public class CheckoutSagaService {
 
     @Transactional
     public void resolve(UUID orderId, String resolution, String actor) {
+        Integer activeTasks = jdbc.queryForObject("""
+            SELECT count(*) FROM checkout_compensation_task
+             WHERE order_id=? AND state IN ('PENDING','IN_PROGRESS')
+            """, Integer.class, orderId);
+        if (activeTasks != null && activeTasks > 0) {
+            throw new IllegalStateException("Saga cannot be manually resolved while compensation tasks are pending or in progress.");
+        }
+        Integer exhaustedTasks = jdbc.queryForObject("""
+            SELECT count(*) FROM checkout_compensation_task
+             WHERE order_id=? AND state='EXHAUSTED'
+            """, Integer.class, orderId);
         int changed = jdbc.update("""
             UPDATE checkout_saga
                SET state='MANUALLY_RESOLVED', current_step='OPERATOR_RESOLVED',
@@ -138,6 +149,20 @@ public class CheckoutSagaService {
              WHERE order_id=? AND state IN ('RECOVERY_REQUIRED','COMPENSATION_REQUIRED')
             """, resolution, actor, orderId);
         if (changed == 0) throw new IllegalArgumentException("Saga is not awaiting manual resolution: " + orderId);
+        jdbc.update("""
+            INSERT INTO checkout_saga_resolution_audit(order_id, actor, resolution, exhausted_task_count)
+            VALUES (?, ?, ?, ?)
+            """, orderId, actor, resolution, exhaustedTasks == null ? 0 : exhaustedTasks);
+    }
+
+    public List<ResolutionAudit> resolutionAudit(UUID orderId) {
+        return jdbc.query("""
+            SELECT id, order_id, actor, resolution, exhausted_task_count, resolved_at
+              FROM checkout_saga_resolution_audit
+             WHERE order_id=? ORDER BY resolved_at DESC
+            """, (rs, row) -> new ResolutionAudit(rs.getObject("id", UUID.class),
+                rs.getObject("order_id", UUID.class), rs.getString("actor"), rs.getString("resolution"),
+                rs.getInt("exhausted_task_count"), rs.getTimestamp("resolved_at").toInstant()), orderId);
     }
 
     private static SagaRecord map(ResultSet rs) throws SQLException {
@@ -151,6 +176,8 @@ public class CheckoutSagaService {
         if (value == null) return "Unknown failure";
         return value.length() > 2000 ? value.substring(0, 2000) : value;
     }
+
+    public record ResolutionAudit(UUID id, UUID orderId, String actor, String resolution, int exhaustedTaskCount, Instant resolvedAt) {}
 
     public record SagaRecord(UUID orderId, UUID tenantId, UUID customerId, String state,
                              String currentStep, String lastError, Instant createdAt, Instant updatedAt) {}

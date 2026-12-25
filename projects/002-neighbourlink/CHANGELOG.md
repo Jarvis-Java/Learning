@@ -99,3 +99,10 @@
 - Added safe scheduled-worker handling for token-provider outages and task-level Micrometer counters/timing.
 - Added authorization metadata tests, token configuration tests and V15 operational guidance.
 - Runtime Maven/JUnit, Keycloak and downstream integration checks remain required.
+
+
+## V16 — guarded and audited saga resolution
+- Prevented manual saga resolution while durable compensation tasks remain PENDING or IN_PROGRESS.
+- Added a Flyway audit table recording operator identity, resolution note, exhausted-task count and timestamp.
+- Added an operator-only resolution audit read endpoint.
+- Runtime migration, transaction, authorization and integration checks remain outstanding.
