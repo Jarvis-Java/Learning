@@ -106,3 +106,11 @@
 - Added a Flyway audit table recording operator identity, resolution note, exhausted-task count and timestamp.
 - Added an operator-only resolution audit read endpoint.
 - Runtime migration, transaction, authorization and integration checks remain outstanding.
+
+
+## V17 — fenced transactional outbox delivery
+- Added per-claim fencing tokens so a worker with an expired lease cannot mark an event published or reschedule it after another worker has reclaimed it.
+- Added a configurable-by-migration retry ceiling (default 12) and durable dead-letter timestamp for events that exhaust delivery attempts.
+- Excluded dead-lettered events from automatic polling and added Micrometer delivery outcome counters.
+- Added Flyway V6 and operational guidance for inspecting and replaying dead-lettered events.
+- Runtime PostgreSQL, Kafka, concurrency and crash/restart verification remain required.

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -25,6 +27,8 @@ public class OutboxRelay {
             SELECT id
               FROM outbox_event
              WHERE published_at IS NULL
+               AND dead_lettered_at IS NULL
+               AND attempts < max_attempts
                AND next_attempt_at <= now()
                AND (claimed_until IS NULL OR claimed_until < now())
              ORDER BY created_at
@@ -32,16 +36,17 @@ public class OutboxRelay {
              LIMIT ?
         )
         UPDATE outbox_event event
-           SET claimed_until = now() + (? * interval '1 second')
+           SET claimed_until = now() + (? * interval '1 second'), claim_token = gen_random_uuid()
           FROM candidates
          WHERE event.id = candidates.id
-        RETURNING event.id, event.aggregate_id, event.event_type,
+        RETURNING event.id, event.claim_token, event.aggregate_id, event.event_type,
                   event.payload::text AS payload, event.created_at,
                   (SELECT customer_order.tenant_id
                      FROM customer_order
                     WHERE customer_order.id = event.aggregate_id) AS tenant_id
         """;
 
+    private final Counter claimedCounter, publishedCounter, retryCounter, deadLetterCounter;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final KafkaTemplate<String, String> kafka;
@@ -52,11 +57,15 @@ public class OutboxRelay {
     private final long sendTimeoutMillis;
 
     public OutboxRelay(JdbcTemplate jdbc, TransactionTemplate transactions,
-                       KafkaTemplate<String, String> kafka, ObjectMapper mapper,
+                       KafkaTemplate<String, String> kafka, ObjectMapper mapper, MeterRegistry metrics,
                        @Value("${app.outbox.topic:commerce.order.lifecycle.v1}") String topic,
                        @Value("${app.outbox.batch-size:50}") int batchSize,
                        @Value("${app.outbox.lease-seconds:60}") int leaseSeconds,
                        @Value("${app.outbox.send-timeout-ms:5000}") long sendTimeoutMillis) {
+        this.claimedCounter = metrics.counter("neighbourlink.outbox.events", "result", "claimed");
+        this.publishedCounter = metrics.counter("neighbourlink.outbox.events", "result", "published");
+        this.retryCounter = metrics.counter("neighbourlink.outbox.events", "result", "retry_scheduled");
+        this.deadLetterCounter = metrics.counter("neighbourlink.outbox.events", "result", "dead_lettered");
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.kafka = kafka;
@@ -74,19 +83,22 @@ public class OutboxRelay {
             try {
                 kafka.send(topic, record.aggregateId().toString(), createEnvelope(record))
                     .get(sendTimeoutMillis, TimeUnit.MILLISECONDS);
-                markPublished(record.id());
+                if (markPublished(record.id(), record.claimToken())) publishedCounter.increment();
             } catch (Exception failure) {
                 if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
-                markFailed(record.id(), failure);
+                int outcome = markFailed(record.id(), record.claimToken(), failure);
+                if (outcome == 1) retryCounter.increment();
+                if (outcome == 2) deadLetterCounter.increment();
             }
         }
     }
 
     private List<OutboxRecord> claimBatch() {
-        return transactions.execute(status -> jdbc.query(
+        List<OutboxRecord> records = transactions.execute(status -> jdbc.query(
             CLAIM_SQL,
             (rs, row) -> new OutboxRecord(
                 rs.getObject("id", UUID.class),
+                rs.getObject("claim_token", UUID.class),
                 rs.getObject("aggregate_id", UUID.class),
                 rs.getString("event_type"),
                 rs.getString("payload"),
@@ -95,6 +107,8 @@ public class OutboxRelay {
             ),
             batchSize, leaseSeconds
         ));
+        if (records != null) claimedCounter.increment(records.size());
+        return records == null ? List.of() : records;
     }
 
     private String createEnvelope(OutboxRecord record) throws Exception {
@@ -111,29 +125,31 @@ public class OutboxRelay {
         return mapper.writeValueAsString(envelope);
     }
 
-    private void markPublished(UUID id) {
-        jdbc.update("""
+    private boolean markPublished(UUID id, UUID claimToken) {
+        return jdbc.update("""
             UPDATE outbox_event
-               SET published_at = now(), claimed_until = NULL, last_error = NULL
-             WHERE id = ?
-            """, id);
+               SET published_at = now(), claimed_until = NULL, claim_token = NULL, last_error = NULL
+             WHERE id = ? AND claim_token = ? AND published_at IS NULL
+            """, id, claimToken) == 1;
     }
 
-    private void markFailed(UUID id, Exception failure) {
+    private int markFailed(UUID id, UUID claimToken, Exception failure) {
         String message = failure.getMessage() == null
             ? failure.getClass().getSimpleName() : failure.getMessage();
+        message = message.replaceAll("[\\r\\n\\t]+", " ");
         if (message.length() > 2000) message = message.substring(0, 2000);
-        jdbc.update("""
+        return jdbc.update("""
             UPDATE outbox_event
                SET attempts = attempts + 1,
                    last_error = ?,
+                   dead_lettered_at = CASE WHEN attempts + 1 >= max_attempts THEN now() ELSE NULL END,
                    next_attempt_at = now()
                      + (LEAST(300, POWER(2, LEAST(attempts, 8))) * interval '1 second'),
-                   claimed_until = NULL
-             WHERE id = ?
-            """, message, id);
+                   claimed_until = NULL, claim_token = NULL
+             WHERE id = ? AND claim_token = ? AND published_at IS NULL
+            """, message, id, claimToken);
     }
 
-    private record OutboxRecord(UUID id, UUID aggregateId, String eventType,
+    private record OutboxRecord(UUID id, UUID claimToken, UUID aggregateId, String eventType,
                                 String payload, Instant createdAt, UUID tenantId) {}
 }
