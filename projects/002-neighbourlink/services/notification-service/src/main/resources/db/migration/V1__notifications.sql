@@ -1,0 +1,1 @@
+create table notification (id uuid primary key, recipient_id uuid not null, channel varchar(20) not null, event_type varchar(80) not null, message varchar(1000) not null, status varchar(20) not null default 'QUEUED', created_at timestamptz not null default now()); create index idx_notification_recipient on notification(recipient_id,created_at desc);

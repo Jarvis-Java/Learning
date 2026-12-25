@@ -1,0 +1,14 @@
+global:
+  imageRegistry: REGION-docker.pkg.dev/PROJECT/neighbourlink
+  imagePullPolicy: IfNotPresent
+services:
+  discovery: {enabled: true, replicas: 2, port: 8093}
+  merchant: {enabled: true, replicas: 2, port: 8092}
+  catalog: {enabled: true, replicas: 2, port: 8094}
+  inventory: {enabled: true, replicas: 2, port: 8095}
+  order: {enabled: true, replicas: 2, port: 8096}
+  payment: {enabled: true, replicas: 2, port: 8097}
+  fulfillment: {enabled: true, replicas: 2, port: 8098}
+  notification: {enabled: true, replicas: 2, port: 8099}
+  identity: {enabled: true, replicas: 2, port: 8091}
+  gateway: {enabled: true, replicas: 2, port: 8080}

@@ -1,0 +1,50 @@
+{
+  "info": {
+    "name": "NeighbourLink Local Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "All application requests use the gateway. Obtain an access token from the local Keycloak realm and set accessToken."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080"},
+    {"key": "accessToken", "value": ""},
+    {"key": "storeId", "value": "41000000-0000-0000-0000-000000000001"}
+  ],
+  "item": [
+    {
+      "name": "Gateway health",
+      "request": {"method": "GET", "url": "{{baseUrl}}/actuator/health", "auth": {"type": "noauth"}}
+    },
+    {
+      "name": "My identity",
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/identity/me"}
+    },
+    {
+      "name": "Nearby stores",
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/discovery/stores?lat=18.559&lon=73.807&radiusKm=8&limit=30"}
+    },
+    {
+      "name": "Store details",
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/discovery/stores/{{storeId}}"}
+    },
+    {
+      "name": "Store catalogue",
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/catalog/stores/{{storeId}}/products"}
+    },
+    {
+      "name": "Sandbox checkout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "Idempotency-Key", "value": "{{$guid}}"}
+        ],
+        "body": {"mode": "raw", "raw": "{\n  \"storeId\": \"{{storeId}}\",\n  \"dropLatitude\": 18.56,\n  \"dropLongitude\": 73.80,\n  \"lines\": [{\"sku\": \"RICE-5KG\", \"quantity\": 1}]\n}"},
+        "url": "{{baseUrl}}/api/v1/checkout"
+      }
+    }
+  ]
+}

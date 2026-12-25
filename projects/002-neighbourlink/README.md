@@ -1,39 +1,64 @@
-# NeighbourLink — V8 Review Package
+# NeighbourLink — Microservices Edition
 
-This directory records the V8 review checkpoint for Project #002.
+Project 002 | Java 17 | Spring Boot 3.4 | Spring Cloud Gateway | React + TypeScript | PostgreSQL/PostGIS | Keycloak
 
-## Source package
+NeighbourLink is a hyperlocal commerce application for discovering neighbourhood stores, browsing catalogues, reserving inventory, placing sandbox orders and coordinating fulfilment.
 
-The complete V8 source archive was supplied in the ChatGPT conversation as:
-`neighbourlink-project-002-review-v8.zip`
+## Services
 
-SHA-256:
-`2cd97cad9fca1faf373be7a49ca1dcb88a7ac795091a1d2fe297cd9020bc902d`
+- `identity-service`: validates Keycloak-issued JWTs and exposes the authenticated profile.
+- `shared-security`: common stateless JWT validation, issuer/audience checks and Keycloak realm-role mapping for service APIs.
+- `api-gateway`: edge routing, OIDC JWT validation, role-based route policy and browser CORS.
+- `merchant-service`: merchant onboarding, owner-scoped profile/store access and admin approval.
+- `discovery-service`: PostGIS radius search.
+- `catalog-service`: product create/list/update/deactivate with merchant ownership checks.
+- `inventory-service`: locked stock reservations, idempotent adjustments and scheduled reservation expiry.
+- `order-service`: order snapshots, idempotency, lifecycle and synchronous sandbox checkout orchestration with compensation attempts.
+- `payment-service`: idempotent sandbox payment authorization/refund simulation.
+- `fulfillment-service`: delivery job creation, partner acceptance, assignment, lifecycle and location event ingestion.
+- `notification-service`: persistent idempotent in-app notification queue.
+- `frontend`: React storefront with OIDC Authorization Code + PKCE, live store/catalogue API calls, cart and sandbox checkout.
 
-**Important:** The ZIP archive itself has not been committed to this repository. This review branch contains this release manifest only; it is not a source-code publication.
+## Local development
 
-## Verification record
+Requirements: Docker Engine with Compose v2. The frontend container and gateway are published on localhost; backend service ports remain private on the Compose network.
 
-See the conversation's V8 checkpoint report. Checks reported there:
-- Static repository verification: passed.
-- Maven POM XML, JSON and YAML parsing: passed.
-- Java domain smoke checks: 5 assertions passed.
-- Isolated TypeScript check and frontend search smoke checks: passed.
-- ZIP integrity: passed.
+1. Copy `.env.example` to `.env` and replace the local-only passwords.
+2. Run `docker compose up --build`.
+3. Open the application at `http://localhost:5173`.
+4. Keycloak admin console: `http://localhost:8180` (local bootstrap admin configured by `.env`).
+5. Gateway health: `http://localhost:8080/actuator/health`.
+6. Grafana: `http://localhost:3000`; Jaeger: `http://localhost:16686`.
 
-Not executed / not verified:
-- Full Maven compilation and JUnit suite.
-- Full frontend dependency-based production build and test suite.
-- Docker Compose startup and image builds.
-- PostgreSQL migrations against a running database.
-- Keycloak browser login and cross-service OIDC enforcement.
-- End-to-end checkout, compensation and operational workflows.
-- Security, load, concurrency and resilience testing.
+### Local demo accounts
 
-## Release status
+All demo accounts use the local-only password `NeighbourLink-Local-Only-123!`:
 
-**Review build only — not release-certified.** Do not deploy to production based solely on this checkpoint.
+- `demo.customer` — CUSTOMER
+- `demo.merchant` — MERCHANT_OWNER and STORE_OPERATOR
+- `demo.merchant2` — MERCHANT_OWNER and STORE_OPERATOR
+- `demo.delivery` — DELIVERY_PARTNER
+- `demo.admin` — PLATFORM_ADMIN
 
-## Next step
+These credentials and the Keycloak admin fallback are for local development only. Change/remove them and replace all local secrets before any shared environment. Do not deploy this Compose configuration to production.
 
-Attach/commit the actual source archive or source tree to this branch, run CI and integration checks, resolve failures, and review the resulting pull request before merging.
+The local realm config pins the public issuer to `http://localhost:8180`; backend containers use the internal Keycloak JWK endpoint while validating that public issuer. The browser client uses PKCE S256 and the API gateway validates signature, issuer and `neighbourlink-api` audience.
+
+The demo customer has a local tenant claim and can discover stores, browse the seeded Aundh/Baner catalogue, add products to a cart and submit a sandbox checkout. Delivery coordinates shown in the UI are demo coordinates and must be changed for a test address.
+
+## Build and test
+
+- Backend: `mvn -B verify` (Maven 3.9+ and Java 17+).
+- Frontend: `cd frontend && npm install && npm run build && npm test` (Node 22+).
+- Local dependency-free checks: `bash scripts/verify-local.sh` (static checks, Java domain smoke tests and frontend store-search smoke tests).
+- Compose validation: `docker compose config --quiet`.
+
+CI runs the static verifier, Maven verify, frontend production build and frontend tests. Container build/Compose smoke verification is a separate release gate.
+
+## Important delivery status
+
+This is an **engineering review build**, not a production-certified commerce platform. The current vertical slice includes authentication, discovery, catalogue browsing, cart and sandbox checkout foundations. Payment is simulated; email/SMS adapters, durable Kafka outbox processing and saga recovery, full merchant/operator portals, live delivery tracking UI, production payment integration, cloud IaC modules, observability dashboards/alerts, and comprehensive end-to-end/resilience/security tests still require completion.
+
+Maven, Docker and npm dependencies were unavailable in the current isolated execution environment, and outbound DNS resolution failed. Therefore full Java compilation/JUnit, frontend dependency-based build/tests, Compose startup, database migrations, service integration and browser checkout have not been executed here. Do not infer release readiness from static validation alone.
+
+See `docs/IMPLEMENTATION_STATUS.md`, `docs/RELEASE_READINESS.md`, `docs/REVIEW_2026-12-25.md` and `docs/REVIEW_2026-12-25_FINAL_CHECKPOINT.md` for the implementation and verification record. No GitHub changes have been published.

@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info: {title: NeighbourLink Discovery API, version: 1.0.0}
+servers: [{url: http://localhost:8093}]
+paths:
+  /api/v1/discovery/stores:
+    get:
+      summary: Search published stores within a radius
+      parameters:
+        - {name: lat, in: query, required: true, schema: {type: number, minimum: -90, maximum: 90}}
+        - {name: lon, in: query, required: true, schema: {type: number, minimum: -180, maximum: 180}}
+        - {name: radiusKm, in: query, schema: {type: number, minimum: 0.1, maximum: 50, default: 5}}
+        - {name: category, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 30}}
+      responses:
+        '200': {description: Ordered nearby store results}
+        '400': {description: Invalid query}

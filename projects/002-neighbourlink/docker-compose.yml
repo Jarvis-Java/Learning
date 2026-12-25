@@ -1,0 +1,209 @@
+name: neighbourlink
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: neighbourlink
+      POSTGRES_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+      POSTGRES_DB: postgres
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data, ./infra/postgres/init:/docker-entrypoint-initdb.d:ro]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U neighbourlink"], interval: 10s, timeout: 5s, retries: 10}
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server","--appendonly","yes"]
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports: ["9092:9092"]
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    command: ["start-dev","--http-port=8080","--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:-local-change-me}"
+      KC_HOSTNAME: "http://localhost:8180"
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+    ports: ["8180:8080"]
+  jaeger:
+    image: jaegertracing/all-in-one:1.65
+    ports: ["16686:16686","4317:4317","4318:4318"]
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    volumes: ["./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+  grafana:
+    image: grafana/grafana:11.5.1
+    ports: ["3000:3000"]
+  minio:
+    image: minio/minio:RELEASE.2025-02-07T23-21-09Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: neighbourlink
+      MINIO_ROOT_PASSWORD: "${MINIO_PASSWORD:-local-change-me}"
+    ports: ["9000:9000","9001:9001"]
+    volumes: [miniodata:/data]
+  discovery-service:
+    build:
+      context: .
+      dockerfile: services/discovery-service/Dockerfile
+    environment:
+      SERVER_PORT: "8093"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/discovery"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+      FLYWAY_ENABLED: "true"
+    depends_on: {postgres: {condition: service_healthy}}
+  merchant-service:
+    build:
+      context: .
+      dockerfile: services/merchant-service/Dockerfile
+    environment:
+      SERVER_PORT: "8092"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/merchant"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+    depends_on: {postgres: {condition: service_healthy}}
+  catalog-service:
+    build:
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    environment:
+      SERVER_PORT: "8094"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/catalog"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+      MERCHANT_URL: "http://merchant-service:8092"
+    depends_on: {postgres: {condition: service_healthy}}
+  inventory-service:
+    build:
+      context: .
+      dockerfile: services/inventory-service/Dockerfile
+    environment:
+      SERVER_PORT: "8095"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/inventory"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+    depends_on: {postgres: {condition: service_healthy}}
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    environment:
+      SERVER_PORT: "8096"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/orders"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+      INVENTORY_URL: "http://inventory-service:8095"
+      PAYMENT_URL: "http://payment-service:8097"
+      FULFILLMENT_URL: "http://fulfillment-service:8098"
+      NOTIFICATION_URL: "http://notification-service:8099"
+      CATALOG_URL: "http://catalog-service:8094"
+      DISCOVERY_URL: "http://discovery-service:8093"
+    depends_on: {postgres: {condition: service_healthy}}
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    environment:
+      SERVER_PORT: "8097"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/payments"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+    depends_on: {postgres: {condition: service_healthy}}
+  fulfillment-service:
+    build:
+      context: .
+      dockerfile: services/fulfillment-service/Dockerfile
+    environment:
+      SERVER_PORT: "8098"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/fulfillment"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+    depends_on: {postgres: {condition: service_healthy}}
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    environment:
+      SERVER_PORT: "8099"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      DATABASE_URL: "jdbc:postgresql://postgres:5432/notifications"
+      DATABASE_USERNAME: neighbourlink
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
+      FLYWAY_ENABLED: "true"
+    depends_on: {postgres: {condition: service_healthy}}
+  identity-service:
+    build:
+      context: .
+      dockerfile: services/identity-service/Dockerfile
+    environment:
+      SERVER_PORT: "8091"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+    depends_on: [keycloak]
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    environment:
+      SERVER_PORT: "8080"
+      OIDC_ISSUER_URI: "http://localhost:8180/realms/neighbourlink"
+      OIDC_JWK_SET_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/certs"
+      OIDC_AUDIENCE: "neighbourlink-api"
+      CORS_ALLOWED_ORIGIN: "http://localhost:5173"
+    ports: ["8080:8080"]
+    depends_on: [identity-service,merchant-service,discovery-service,catalog-service,inventory-service,order-service,payment-service,fulfillment-service,notification-service]
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: "http://localhost:8080"
+        VITE_OIDC_AUTHORITY: "http://localhost:8180"
+        VITE_OIDC_REALM: "neighbourlink"
+        VITE_OIDC_CLIENT_ID: "neighbourlink-api"
+        VITE_OIDC_REDIRECT_URI: "http://localhost:5173/"
+    ports: ["5173:80"]
+    depends_on: [api-gateway]
+volumes:
+  pgdata: {}
+  redisdata: {}
+  miniodata: {}

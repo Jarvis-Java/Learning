@@ -1,0 +1,30 @@
+server:
+  port: ${SERVER_PORT:8094}
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/neighbourlink}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/neighbourlink/protocol/openid-connect/certs}
+  application:
+    name: catalog-service
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/catalog}
+    username: ${DATABASE_USERNAME:neighbourlink}
+    password: ${DATABASE_PASSWORD:local-change-me}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+management:
+  endpoints.web.exposure.include: health,info,metrics,prometheus
+  endpoint.health.probes.enabled: true
+
+app:
+  security:
+    audience: ${OIDC_AUDIENCE:neighbourlink-api}
+  services:
+    merchant-url: ${MERCHANT_URL:http://localhost:8092}
