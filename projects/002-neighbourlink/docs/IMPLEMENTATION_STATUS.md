@@ -14,19 +14,19 @@
 - Discovery service supports PostGIS radius search and store detail lookup.
 - Catalog service supports active product create/list/update/deactivate with pagination/category filtering and merchant-store ownership verification.
 - Inventory supports pessimistically locked stock reservations, idempotent reservation retries, stock adjustments with ledger entries, and scheduled expiry of unconfirmed reservations.
-- Order service supports order snapshots, idempotency payload comparison, lifecycle transitions and transactional outbox record creation.
+- Order service supports order snapshots, idempotency payload comparison, lifecycle transitions, transactional outbox writes and a scheduled Kafka relay with leased claims and retry backoff.
 - Checkout validates the signed-in customer and tenant claims, resolves the store/merchant through Discovery, reads authoritative prices from Catalog, then orchestrates inventory reservation, sandbox payment authorization, fulfillment job creation and in-app notification. It attempts compensation and looks up ambiguous downstream results.
 - Payment service supports sandbox authorization, idempotency payload validation and idempotent refund.
 - Fulfillment service supports idempotent delivery job creation, available-job discovery, delivery-partner self-acceptance, operator dispatch, guarded lifecycle transitions and location event ingestion.
-- Notification service persists idempotent in-app notifications.
+- Notification service persists idempotent in-app notifications and consumes order lifecycle events through Kafka with a PostgreSQL inbox, eventId deduplication and bounded retry/DLT handling.
 - React frontend supports Keycloak Authorization Code + PKCE, live store discovery, catalogue browsing, cart and sandbox checkout.
 - Local Docker Compose includes PostgreSQL/PostGIS, Kafka, Redis, Keycloak, MinIO, observability components, backend services, gateway and frontend.
 - AWS/GCP starter blueprints, API/event schemas, Postman collection and engineering documentation.
 
 ## Incomplete or not production-ready
 
-- Durable checkout saga persistence/recovery, retries/backoff/circuit breakers and reconciliation after process crashes.
-- Kafka outbox relay, event consumers, inbox deduplication and dead-letter handling. Outbox rows are written but not yet published by a relay.
+- Autonomous background saga replay, forward-step recovery, circuit breakers and verified end-to-end crash recovery. V11 adds durable checkpoints; V12 adds a durable compensation queue with leased claims, bounded exponential backoff and operator-triggered retries using the authenticated operator context. It deliberately does not replay forward checkout steps or run unauthenticated background calls.
+- Kafka consumer coverage for domain events beyond order-to-notification, DLT inspection/replay tooling and alerting, plus durable saga recovery. The order outbox relay and notification consumer are implemented as review-build foundations; live runtime qualification remains outstanding.
 - Merchant/store operator workflow UI, ownership scoping across all catalog/inventory actions, opening hours, verification documents and audit history.
 - Catalog update/delete, variants, price lists, pagination, search and media management.
 - Inventory reservation confirmation/consumption and complete order-to-stock settlement lifecycle.
@@ -55,3 +55,36 @@ Not executed / blocked:
 - PostgreSQL/PostGIS migrations, Keycloak realm import, OIDC browser login, service-to-service checkout, integration tests, browser tests, load tests and cloud deployment.
 
 Static validation is not a substitute for compilation or runtime testing. The project must not be described as fully tested or production-ready until the blocked checks pass in CI or a suitable environment.
+
+
+## V10 increment notes
+
+- Notification service consumes order lifecycle events from Kafka.
+- Event envelope validation requires eventId, tenantId, aggregateId, eventType and payload customerId/status.
+- The event inbox primary key provides idempotency across Kafka redelivery; inbox persistence and notification creation share a database transaction.
+- Transient failures receive three bounded retries before publishing to the source topic's DLT; malformed/unsupported messages are routed without retry.
+- Unit tests cover first delivery, duplicate delivery and malformed JSON. These tests have been authored but not executed in this environment.
+- Production topic provisioning, DLT retention/ACLs/alerts, DLT replay operations and consumer coverage for other domain events remain outstanding.
+
+
+## V11 increment notes
+
+- Checkout persists a saga record before invoking downstream systems.
+- Inventory reservations (per line), payment authorization, fulfillment creation and notification enqueue each have a durable checkpoint and idempotency key.
+- Failures move the saga to compensation-required; completed compensation is recorded as COMPENSATED; incomplete compensation is moved to RECOVERY_REQUIRED.
+- A scheduled scan flags stale in-flight sagas for operator review.
+- Recovery queue and resolution APIs require PLATFORM_ADMIN or SUPPORT_AGENT roles.
+- The operator must inspect downstream service state before resolving. Automated step replay is not included.
+- Migration, Maven, end-to-end, crash/restart and authorization tests remain unexecuted in this environment.
+
+
+## V12 increment notes
+
+- Failed payment refund, fulfillment cancellation and per-SKU inventory release operations are persisted as deduplicated compensation tasks.
+- Task claims are atomic and leased; abandoned IN_PROGRESS tasks become eligible after lease expiry.
+- Retry policy uses exponential backoff starting at 30 seconds, capped at one hour, with eight maximum attempts.
+- PLATFORM_ADMIN and SUPPORT_AGENT can inspect tasks and trigger due retries; downstream calls forward the operator's validated JWT.
+- 404 responses for the target payment/job/reservation are treated as already compensated.
+- When all compensation tasks complete, the saga becomes COMPENSATED and an order in COMPENSATION_REQUIRED transitions to CANCELLED.
+- Retries are operator-triggered, not an autonomous background worker. A dedicated service identity and operational controls are required before enabling unattended execution.
+- Flyway V4 and authored unit tests require CI/Docker execution; downstream authorization and idempotency must be validated.

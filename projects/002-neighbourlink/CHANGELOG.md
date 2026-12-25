@@ -49,3 +49,30 @@
 - Added a frontend store-search behavior smoke test using the locally available TypeScript compiler and Node.js.
 - Recorded exact executed checks, environment blockers, incomplete capabilities and release gates in `docs/REVIEW_2026-12-25_FINAL_CHECKPOINT.md`.
 - This increment does not claim full application completion or release certification.
+
+
+## V10 — Kafka consumer inbox and dead-letter handling
+- Added notification-service Kafka consumption for order lifecycle events.
+- Added a PostgreSQL event inbox keyed by eventId; inbox insertion and notification creation share one transaction to make redelivery idempotent.
+- Added bounded retry handling and dead-letter publishing to the source topic's .DLT topic.
+- Added malformed/unsupported event validation and focused processor tests.
+- Configured notification-service Kafka consumer/producer serializers, group and local Compose broker connection.
+- Runtime Kafka, PostgreSQL migration, retry and DLT tests remain required; this increment is not release-certified.
+
+
+## V11 — durable checkout saga checkpoints
+- Added a persistent checkout saga record and per-step execution history for inventory, payment, fulfillment and notification calls.
+- Checkout now records idempotency keys, attempts, step outcomes and compensation/recovery state.
+- Added stale saga detection and operator-only recovery queue/resolution APIs for platform admins and support agents.
+- Added explicit operator-assisted recovery policy; uncertain downstream actions are not blindly replayed.
+- Runtime crash/restart, database and downstream integration tests remain required; not production-certified.
+
+
+## V12 — bounded checkout compensation retries
+- Added durable compensation tasks for payment refunds, fulfillment cancellation and inventory release.
+- Failed immediate compensation attempts are persisted with resource-specific deduplication keys.
+- Added leased claims, expired-claim recovery, exponential backoff capped at one hour and an eight-attempt ceiling.
+- Added operator endpoints to inspect task state and trigger due retries using the authenticated support/admin identity.
+- Automatically marks the saga compensated and cancels an order still in COMPENSATION_REQUIRED after every compensation task completes.
+- Background execution and service-account authorization are intentionally deferred; retries are operator-triggered.
+- Flyway, Maven, downstream integration and concurrency tests remain required.
