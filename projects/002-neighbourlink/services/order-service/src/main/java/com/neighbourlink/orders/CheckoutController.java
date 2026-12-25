@@ -109,24 +109,30 @@ public class CheckoutController {
 
         sagas.start(order.getId(), tenantId, customerId);
         UUID fulfillmentJobId = null;
+        String activeStep = null;
         try {
             int inventoryIndex = 0;
             for (var line : orderRequest.lines()) {
                 String step = "INVENTORY_RESERVATION_" + (++inventoryIndex);
                 String stepKey = "order-" + order.getId() + "-inventory-" + line.sku();
+                activeStep = step;
                 sagas.stepStarted(order.getId(), step, stepKey);
                 http.post().uri(inventory + "/api/v1/inventory/stores/{store}/skus/{sku}/reservations", orderRequest.storeId(), line.sku())
                     .body(Map.of("quantity", line.quantity(), "orderId", order.getId())).retrieve().toBodilessEntity();
                 sagas.stepSucceeded(order.getId(), step);
+                activeStep = null;
             }
             orders.transition(order.getId(), OrderLifecycle.INVENTORY_RESERVED);
+            activeStep = "PAYMENT_AUTHORIZATION";
             sagas.stepStarted(order.getId(), "PAYMENT_AUTHORIZATION", "order-" + order.getId() + "-payment");
             http.post().uri(payment + "/api/v1/payments/authorize")
                 .header("Idempotency-Key", "order-" + order.getId() + "-payment")
                 .body(Map.of("orderId", order.getId(), "amount", order.getTotalAmount(), "currency", order.getCurrency()))
                 .retrieve().toBodilessEntity();
             sagas.stepSucceeded(order.getId(), "PAYMENT_AUTHORIZATION");
+            activeStep = null;
             orders.transition(order.getId(), OrderLifecycle.PAYMENT_AUTHORIZED);
+            activeStep = "FULFILLMENT_CREATION";
             sagas.stepStarted(order.getId(), "FULFILLMENT_CREATION", "order-" + order.getId() + "-fulfillment");
             Map<?, ?> fulfillmentResult = http.post().uri(fulfillment + "/api/v1/fulfillment/jobs")
                 .body(Map.of("orderId", order.getId(), "merchantId", store.merchantId(),
@@ -135,6 +141,8 @@ public class CheckoutController {
             if (fulfillmentResult != null && fulfillmentResult.get("id") != null)
                 fulfillmentJobId = UUID.fromString(fulfillmentResult.get("id").toString());
             sagas.stepSucceeded(order.getId(), "FULFILLMENT_CREATION");
+            activeStep = null;
+            activeStep = "NOTIFICATION_ENQUEUE";
             sagas.stepStarted(order.getId(), "NOTIFICATION_ENQUEUE", "order-" + order.getId() + "-notification");
             http.post().uri(notification + "/api/v1/notifications")
                 .header("Idempotency-Key", "order-" + order.getId() + "-notification")
@@ -142,9 +150,11 @@ public class CheckoutController {
                     "message", "Your order " + order.getId() + " has been placed and payment authorized."))
                 .retrieve().toBodilessEntity();
             sagas.stepSucceeded(order.getId(), "NOTIFICATION_ENQUEUE");
+            activeStep = null;
             sagas.complete(order.getId());
             return response(order.getId(), "PAYMENT_AUTHORIZED");
         } catch (Exception failure) {
+            if (activeStep != null) sagas.stepFailed(order.getId(), activeStep, failure);
             sagas.compensationRequired(order.getId(), failure.getMessage());
             boolean compensationSucceeded = true;
             try {
