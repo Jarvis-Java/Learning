@@ -91,3 +91,11 @@
 - Added a shared transactional finalizer for completed compensation task sets.
 - Both operator-triggered retries and the scheduled worker now transition eligible orders to CANCELLED and mark their checkout saga COMPENSATED only after every durable compensation task is complete.
 - Kept the worker disabled by default and documented remaining downstream authorization and runtime verification gates.
+
+
+## V15 — compensation service authorization and observability
+- Restricted payment lookup/refund and inventory reservation release to COMPENSATION_WORKER, PLATFORM_ADMIN or SUPPORT_AGENT.
+- Corrected OAuth2 client-credentials form construction to use Spring's form encoder.
+- Added safe scheduled-worker handling for token-provider outages and task-level Micrometer counters/timing.
+- Added authorization metadata tests, token configuration tests and V15 operational guidance.
+- Runtime Maven/JUnit, Keycloak and downstream integration checks remain required.

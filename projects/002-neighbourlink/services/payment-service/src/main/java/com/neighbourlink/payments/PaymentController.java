@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,6 +46,7 @@ public class PaymentController {
     }
 
     @GetMapping("/by-order/{orderId}")
+    @PreAuthorize("hasAnyRole('COMPENSATION_WORKER', 'PLATFORM_ADMIN', 'SUPPORT_AGENT')")
     public PaymentResponse byOrder(@PathVariable UUID orderId) {
         return jdbc.query("""
             select id,order_id,amount,currency,status,created_at from payment_intent
@@ -54,6 +56,7 @@ public class PaymentController {
     }
 
     @PostMapping("/{paymentId}/refund")
+    @PreAuthorize("hasAnyRole('COMPENSATION_WORKER', 'PLATFORM_ADMIN', 'SUPPORT_AGENT')")
     @Transactional
     public PaymentResponse refund(@PathVariable UUID paymentId) {
         int changed = jdbc.update("update payment_intent set status='REFUNDED' where id=? and status='AUTHORIZED'", paymentId);

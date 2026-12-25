@@ -43,6 +43,12 @@ public class CheckoutSagaOperationsController {
         this.fulfillment = fulfillment;
     }
 
+    @GetMapping("/compensations/summary")
+    public CompensationRetryService.QueueSummary compensationQueueSummary(@AuthenticationPrincipal Jwt jwt) {
+        requireOperator(jwt);
+        return retries.queueSummary();
+    }
+
     @GetMapping("/recovery")
     public List<CheckoutSagaService.SagaRecord> recoveryQueue(
             @RequestParam(defaultValue = "50") int limit, @AuthenticationPrincipal Jwt jwt) {
