@@ -14,3 +14,35 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_chat_messages_conversation ON chat_messages(conversation_id, id);
+
+CREATE TABLE IF NOT EXISTS ai_token_usage (
+  owner VARCHAR(200) NOT NULL,
+  usage_date DATE NOT NULL,
+  used_tokens BIGINT NOT NULL DEFAULT 0 CHECK (used_tokens >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(owner, usage_date)
+);
+CREATE INDEX IF NOT EXISTS idx_ai_token_usage_date_tokens ON ai_token_usage(usage_date, used_tokens DESC);
+
+CREATE TABLE IF NOT EXISTS ai_token_usage_events (
+  id BIGSERIAL PRIMARY KEY,
+  owner VARCHAR(200) NOT NULL,
+  usage_date DATE NOT NULL,
+  operation VARCHAR(40) NOT NULL,
+  estimated_tokens BIGINT NOT NULL CHECK (estimated_tokens >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_ai_token_usage_events_owner_date ON ai_token_usage_events(owner, usage_date);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+  id BIGSERIAL PRIMARY KEY,
+  principal VARCHAR(200) NOT NULL,
+  action VARCHAR(80) NOT NULL,
+  resource_type VARCHAR(80),
+  resource_id VARCHAR(200),
+  outcome VARCHAR(30) NOT NULL,
+  correlation_id VARCHAR(64),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_audit_events_principal_created ON audit_events(principal, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_events_action_created ON audit_events(action, created_at DESC);

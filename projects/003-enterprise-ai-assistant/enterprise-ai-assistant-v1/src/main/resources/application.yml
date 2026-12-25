@@ -64,6 +64,9 @@ app:
     max-upload-bytes: ${DOCUMENT_MAX_UPLOAD_BYTES:10485760}
     chunk-size: ${DOCUMENT_CHUNK_SIZE:1000}
     chunk-overlap: ${DOCUMENT_CHUNK_OVERLAP:150}
+  limits:
+    requests-per-minute: ${APP_REQUESTS_PER_MINUTE:20}
+    daily-token-budget: ${APP_DAILY_TOKEN_BUDGET:100000}
 logging:
   level:
     com.amit.aiassistant: INFO
