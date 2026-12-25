@@ -98,6 +98,13 @@ public class CheckoutSagaOperationsController {
         return new RetryResponse(orderId, completed, failed, skipped, outcomes);
     }
 
+    @GetMapping("/{orderId}/resolution-audit")
+    public List<CheckoutSagaService.ResolutionAudit> resolutionAudit(
+            @PathVariable UUID orderId, @AuthenticationPrincipal Jwt jwt) {
+        requireOperator(jwt);
+        return sagas.resolutionAudit(orderId);
+    }
+
     @PostMapping("/{orderId}/resolve")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resolve(@PathVariable UUID orderId, @Valid @RequestBody ResolutionRequest request,

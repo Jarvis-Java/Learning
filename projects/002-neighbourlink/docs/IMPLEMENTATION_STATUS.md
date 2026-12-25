@@ -109,3 +109,12 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - Added Micrometer counters for poll starts, token failures, task success/failure and task duration; no tokens or secrets are logged.
 - Added focused authorization metadata and token-configuration tests. They are authored but not executed here.
 - Worker remains disabled by default. Configure the Keycloak service account with COMPENSATION_WORKER only and qualify issuer/audience/role validation across downstream services before enabling.
+
+
+## V16 increment notes
+
+- Manual resolution now refuses to close a saga while compensation tasks are PENDING or IN_PROGRESS.
+- Successful operator resolutions write an audit record with actor, resolution note, exhausted-task count and timestamp.
+- Added an operator-only audit history endpoint and Flyway V5 migration.
+- Exhausted tasks still require human downstream reconciliation; reaching the retry ceiling is not proof of compensation.
+- Runtime migration, Maven/JUnit, authorization, concurrency and end-to-end checks remain unexecuted.
