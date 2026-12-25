@@ -1,0 +1,68 @@
+{
+  "info": {
+    "name": "Enterprise AI Assistant - Feedback API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "conversationId",
+      "value": "replace-with-owned-conversation-id"
+    },
+    {
+      "key": "messageId",
+      "value": "1"
+    }
+  ],
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "developer",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "change-me",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Submit feedback",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 5,\n  \"category\": \"HELPFUL\",\n  \"comment\": \"Clear and useful explanation.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages/{{messageId}}/feedback"
+      }
+    },
+    {
+      "name": "List conversation feedback",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/feedback"
+      }
+    },
+    {
+      "name": "My feedback summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/feedback/summary"
+      }
+    }
+  ]
+}

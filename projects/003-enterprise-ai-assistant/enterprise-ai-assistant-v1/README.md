@@ -39,3 +39,8 @@ Rate limiting is process-local and resets on restart. Multi-replica production d
 ## Security documentation
 
 See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md), [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+
+
+## Feedback and quality signals
+
+The API supports owner-scoped ratings on assistant messages. See [docs/FEEDBACK-AND-QUALITY.md](docs/FEEDBACK-AND-QUALITY.md) and import `postman/feedback-api.postman_collection.json` for examples. Feedback is subjective and must not be treated as a factuality label.

@@ -46,3 +46,20 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_events_principal_created ON audit_events(principal, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_events_action_created ON audit_events(action, created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS assistant_feedback (
+  id BIGSERIAL PRIMARY KEY,
+  message_id BIGINT NOT NULL UNIQUE REFERENCES chat_messages(id) ON DELETE CASCADE,
+  conversation_id VARCHAR(36) NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  owner VARCHAR(200) NOT NULL,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  category VARCHAR(40) NOT NULL DEFAULT 'GENERAL',
+  comment VARCHAR(1000),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_assistant_feedback_owner_updated
+  ON assistant_feedback(owner, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_assistant_feedback_owner_rating
+  ON assistant_feedback(owner, rating);
