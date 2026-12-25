@@ -7,3 +7,9 @@ ALTER TABLE outbox_event
 CREATE INDEX idx_outbox_dead_lettered
     ON outbox_event(dead_lettered_at, created_at)
     WHERE dead_lettered_at IS NOT NULL;
+
+UPDATE outbox_event
+   SET dead_lettered_at = now()
+ WHERE published_at IS NULL
+   AND attempts >= max_attempts
+   AND dead_lettered_at IS NULL;

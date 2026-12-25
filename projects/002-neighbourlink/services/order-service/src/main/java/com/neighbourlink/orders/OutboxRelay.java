@@ -138,16 +138,20 @@ public class OutboxRelay {
             ? failure.getClass().getSimpleName() : failure.getMessage();
         message = message.replaceAll("[\\r\\n\\t]+", " ");
         if (message.length() > 2000) message = message.substring(0, 2000);
-        return jdbc.update("""
-            UPDATE outbox_event
-               SET attempts = attempts + 1,
-                   last_error = ?,
-                   dead_lettered_at = CASE WHEN attempts + 1 >= max_attempts THEN now() ELSE NULL END,
-                   next_attempt_at = now()
-                     + (LEAST(300, POWER(2, LEAST(attempts, 8))) * interval '1 second'),
-                   claimed_until = NULL, claim_token = NULL
-             WHERE id = ? AND claim_token = ? AND published_at IS NULL
-            """, message, id, claimToken);
+        return jdbc.query("""
+            WITH updated AS (
+                UPDATE outbox_event
+                   SET attempts = attempts + 1,
+                       last_error = ?,
+                       dead_lettered_at = CASE WHEN attempts + 1 >= max_attempts THEN now() ELSE NULL END,
+                       next_attempt_at = now()
+                         + (LEAST(300, POWER(2, LEAST(attempts, 8))) * interval '1 second'),
+                       claimed_until = NULL, claim_token = NULL
+                 WHERE id = ? AND claim_token = ? AND published_at IS NULL
+                RETURNING dead_lettered_at IS NOT NULL AS dead_lettered
+            )
+            SELECT CASE WHEN dead_lettered THEN 2 ELSE 1 END FROM updated
+            """, rs -> rs.next() ? rs.getInt(1) : 0, message, id, claimToken);
     }
 
     private record OutboxRecord(UUID id, UUID claimToken, UUID aggregateId, String eventType,
