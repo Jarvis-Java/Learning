@@ -29,6 +29,7 @@ public class CheckoutController {
     private final OrderApplicationService orders;
     private final OrderRepository repository;
     private final OrderLineRepository lines;
+    private final CheckoutSagaService sagas;
     private final RestClient http;
     private final String inventory;
     private final String payment;
@@ -37,7 +38,7 @@ public class CheckoutController {
     private final String catalog;
     private final String discovery;
 
-    public CheckoutController(OrderApplicationService orders, OrderRepository repository, OrderLineRepository lines,
+    public CheckoutController(OrderApplicationService orders, OrderRepository repository, OrderLineRepository lines, CheckoutSagaService sagas,
         @Value("${app.services.inventory-url}") String inventory,
         @Value("${app.services.payment-url}") String payment,
         @Value("${app.services.fulfillment-url}") String fulfillment,
@@ -47,6 +48,7 @@ public class CheckoutController {
         this.orders = orders;
         this.repository = repository;
         this.lines = lines;
+        this.sagas = sagas;
         this.inventory = inventory;
         this.payment = payment;
         this.fulfillment = fulfillment;
@@ -105,31 +107,45 @@ public class CheckoutController {
         var order = orders.create(orderRequest, key);
         if (order.getStatus() != OrderLifecycle.PENDING) return response(order.getId(), "ALREADY_PROCESSED");
 
+        sagas.start(order.getId(), tenantId, customerId);
         UUID fulfillmentJobId = null;
         try {
+            int inventoryIndex = 0;
             for (var line : orderRequest.lines()) {
+                String step = "INVENTORY_RESERVATION_" + (++inventoryIndex);
+                String stepKey = "order-" + order.getId() + "-inventory-" + line.sku();
+                sagas.stepStarted(order.getId(), step, stepKey);
                 http.post().uri(inventory + "/api/v1/inventory/stores/{store}/skus/{sku}/reservations", orderRequest.storeId(), line.sku())
                     .body(Map.of("quantity", line.quantity(), "orderId", order.getId())).retrieve().toBodilessEntity();
+                sagas.stepSucceeded(order.getId(), step);
             }
             orders.transition(order.getId(), OrderLifecycle.INVENTORY_RESERVED);
+            sagas.stepStarted(order.getId(), "PAYMENT_AUTHORIZATION", "order-" + order.getId() + "-payment");
             http.post().uri(payment + "/api/v1/payments/authorize")
                 .header("Idempotency-Key", "order-" + order.getId() + "-payment")
                 .body(Map.of("orderId", order.getId(), "amount", order.getTotalAmount(), "currency", order.getCurrency()))
                 .retrieve().toBodilessEntity();
+            sagas.stepSucceeded(order.getId(), "PAYMENT_AUTHORIZATION");
             orders.transition(order.getId(), OrderLifecycle.PAYMENT_AUTHORIZED);
+            sagas.stepStarted(order.getId(), "FULFILLMENT_CREATION", "order-" + order.getId() + "-fulfillment");
             Map<?, ?> fulfillmentResult = http.post().uri(fulfillment + "/api/v1/fulfillment/jobs")
                 .body(Map.of("orderId", order.getId(), "merchantId", store.merchantId(),
                     "dropLatitude", request.dropLatitude(), "dropLongitude", request.dropLongitude()))
                 .retrieve().body(Map.class);
             if (fulfillmentResult != null && fulfillmentResult.get("id") != null)
                 fulfillmentJobId = UUID.fromString(fulfillmentResult.get("id").toString());
+            sagas.stepSucceeded(order.getId(), "FULFILLMENT_CREATION");
+            sagas.stepStarted(order.getId(), "NOTIFICATION_ENQUEUE", "order-" + order.getId() + "-notification");
             http.post().uri(notification + "/api/v1/notifications")
                 .header("Idempotency-Key", "order-" + order.getId() + "-notification")
                 .body(Map.of("recipientId", customerId, "channel", "IN_APP", "eventType", "ORDER_CONFIRMED",
                     "message", "Your order " + order.getId() + " has been placed and payment authorized."))
                 .retrieve().toBodilessEntity();
+            sagas.stepSucceeded(order.getId(), "NOTIFICATION_ENQUEUE");
+            sagas.complete(order.getId());
             return response(order.getId(), "PAYMENT_AUTHORIZED");
         } catch (Exception failure) {
+            sagas.compensationRequired(order.getId(), failure.getMessage());
             boolean compensationSucceeded = true;
             try {
                 Map<?, ?> paymentInfo = http.get().uri(payment + "/api/v1/payments/by-order/{id}", order.getId()).retrieve().body(Map.class);
@@ -166,6 +182,8 @@ public class CheckoutController {
                     if (compensationSucceeded) orders.transition(order.getId(), OrderLifecycle.CANCELLED);
                 }
             } catch (Exception ignored) { }
+            if (compensationSucceeded) sagas.compensated(order.getId());
+            else sagas.recoveryRequired(order.getId(), failure.getMessage());
             throw new IllegalStateException(compensationSucceeded
                 ? "Checkout failed; compensation completed and order cancelled."
                 : "Checkout failed; compensation requires manual reconciliation.", failure);
