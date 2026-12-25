@@ -52,8 +52,11 @@ management:
       application: ${spring.application.name}
 app:
   security:
+    mode: ${APP_SECURITY_MODE:basic}
     username: ${APP_USERNAME:developer}
     password: ${APP_PASSWORD:change-me}
+    jwt:
+      roles-claim: ${JWT_ROLES_CLAIM:roles}
   chat:
     history-limit: ${CHAT_HISTORY_LIMIT:12}
     max-message-length: ${CHAT_MAX_MESSAGE_LENGTH:8000}
