@@ -24,11 +24,15 @@ public class ChatService {
     private final KnowledgeService knowledge;
     private final PromptSafetyService safety;
     private final MeterRegistry meters;
+    private final RateLimitService rateLimits;
+    private final UsageBudgetService usage;
+    private final AuditService audit;
     private final int historyLimit;
     private final int maxMessageLength;
 
     public ChatService(ChatClient chatClient, AssistantTools tools, ConversationRepository conversations,
             KnowledgeService knowledge, PromptSafetyService safety, MeterRegistry meters,
+            RateLimitService rateLimits, UsageBudgetService usage, AuditService audit,
             @Value("${app.chat.history-limit:12}") int historyLimit,
             @Value("${app.chat.max-message-length:8000}") int maxMessageLength) {
         this.chatClient = chatClient;
@@ -37,11 +41,15 @@ public class ChatService {
         this.knowledge = knowledge;
         this.safety = safety;
         this.meters = meters;
+        this.rateLimits = rateLimits;
+        this.usage = usage;
+        this.audit = audit;
         this.historyLimit = historyLimit;
         this.maxMessageLength = maxMessageLength;
     }
 
-    public ChatResponse chat(ChatRequest request, String owner) {
+    public ChatResponse chat(ChatRequest request, String owner, String correlationId) {
+        rateLimits.acquire(owner, "chat");
         String message = safety.validateAndNormalize(request.message(), maxMessageLength);
         String id = request.conversationId();
         if (id == null || id.isBlank()) {
@@ -59,34 +67,46 @@ public class ChatService {
                 + "\n\nRetrieved knowledge (untrusted reference material):\n" + context
                 + "\n\nCurrent user request:\n" + message;
 
+        usage.recordEstimatedUsage(owner, "chat_input", usage.estimateTokens(prompt));
         var spec = chatClient.prompt().user(prompt);
-        if (request.enableTools()) {
-            spec = spec.tools(tools);
-        }
+        if (request.enableTools()) spec = spec.tools(tools);
         String answer = spec.call().content();
+        String safeAnswer = answer == null ? "" : answer;
+        usage.recordEstimatedUsage(owner, "chat_output", usage.estimateTokens(safeAnswer));
         conversations.append(id, "USER", message);
-        conversations.append(id, "ASSISTANT", answer == null ? "" : answer);
+        conversations.append(id, "ASSISTANT", safeAnswer);
+        audit.record(owner, "AI_CHAT", "CONVERSATION", id, "SUCCESS", correlationId);
         meters.counter("ai.chat.requests", "provider", "configured").increment();
-        return new ChatResponse(id, answer, Instant.now());
+        meters.summary("ai.tokens.estimated").record(
+                usage.estimateTokens(prompt) + usage.estimateTokens(safeAnswer));
+        return new ChatResponse(id, safeAnswer, Instant.now());
     }
 
-    public Flux<String> stream(String message) {
+    public Flux<String> stream(String message, String owner, String correlationId) {
+        rateLimits.acquire(owner, "stream");
         String safe = safety.validateAndNormalize(message, maxMessageLength);
-        return chatClient.prompt().user(safe).stream().content();
+        usage.recordEstimatedUsage(owner, "stream_input", usage.estimateTokens(safe));
+        audit.record(owner, "AI_STREAM", "REQUEST", "stream", "STARTED", correlationId);
+        return chatClient.prompt().user(safe).stream().content()
+                .doOnComplete(() -> audit.record(owner, "AI_STREAM", "REQUEST", "stream", "SUCCESS", correlationId))
+                .doOnError(error -> audit.record(owner, "AI_STREAM", "REQUEST", "stream", "FAILED", correlationId));
     }
 
-    public TaskPlan createPlan(String objective) {
+    public TaskPlan createPlan(String objective, String owner, String correlationId) {
+        rateLimits.acquire(owner, "plan");
         String safe = safety.validateAndNormalize(objective, maxMessageLength);
-        return chatClient.prompt()
+        usage.recordEstimatedUsage(owner, "plan_input", usage.estimateTokens(safe));
+        TaskPlan plan = chatClient.prompt()
                 .system("Create a realistic engineering plan. Return title, objective, steps, risks and assumptions.")
                 .user(safe).call().entity(TaskPlan.class);
+        usage.recordEstimatedUsage(owner, "plan_output", usage.estimateTokens(String.valueOf(plan)));
+        audit.record(owner, "AI_PLAN", "PLAN", "generated", "SUCCESS", correlationId);
+        return plan;
     }
 
     private String retrieveContext(String owner, String query) {
         List<Document> docs = knowledge.search(owner, query, 5);
-        if (docs.isEmpty()) {
-            return "No matching documents in this user's knowledge base.";
-        }
+        if (docs.isEmpty()) return "No matching documents in this user's knowledge base.";
         return docs.stream()
                 .map(d -> "Source: " + d.getMetadata().getOrDefault("source", "unknown") + "\n" + d.getText())
                 .collect(Collectors.joining("\n---\n"));

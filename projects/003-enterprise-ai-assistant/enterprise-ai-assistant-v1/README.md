@@ -1,65 +1,41 @@
 # Enterprise AI Assistant — Java 25 / Spring AI
 
-A learning-oriented enterprise AI assistant built with Java 25, Spring Boot 4.2.x and Spring AI 2.1.x. It demonstrates chat, streaming, structured output, Java tool calling, persisted conversations, document ingestion, embeddings, pgvector semantic search and retrieval-augmented generation (RAG).
+A learning-oriented enterprise AI assistant built with Java 25, Spring Boot 4.2.x and Spring AI 2.1.x.
 
 ## Features
 
-- Chat API, SSE streaming and structured task-plan output.
-- Optional Java function calling.
-- PostgreSQL-backed conversation history with owner-scoped operations.
-- Text/PDF ingestion, chunking, embeddings, pgvector search and grounded RAG.
-- Per-authenticated-principal knowledge isolation using an opaque SHA-256 tenant key and mandatory vector metadata filters.
-- Stateless HTTP Basic for local learning and JWT/OIDC resource-server authentication for enterprise identity-provider integration.
-- Role-based access: USER for application APIs and ADMIN for reserved admin routes.
-- Request validation, ProblemDetail errors, correlation IDs, Actuator, Micrometer and Docker Compose.
-- JDK 25 CI and production profile.
+- Chat, SSE streaming, structured task plans and Java tool calling.
+- PostgreSQL conversation persistence.
+- Text/PDF ingestion, embeddings, pgvector semantic search and grounded RAG.
+- Per-principal vector retrieval isolation.
+- Local HTTP Basic and external OIDC/JWT resource-server authentication with USER/ADMIN roles.
+- Per-principal AI request rate limiting and daily estimated token budgets.
+- Metadata-only audit events with correlation IDs.
+- Per-user usage endpoint and ADMIN usage leaderboard.
+- ProblemDetail API errors, Actuator, Micrometer, Docker Compose and JDK 25 CI.
 
-## Requirements
+## Requirements and setup
 
-- JDK 25
-- Maven 3.9+
-- Docker Desktop / Docker Engine
-- OpenAI API key, or local Ollama with compatible chat and embedding models
+Requires JDK 25, Maven 3.9+, Docker and an OpenAI key or configured Ollama models.
 
-## Local setup
-
-1. Copy `.env.example` to `.env`; never commit secrets.
+1. Copy `.env.example` to `.env`; do not commit secrets.
 2. Start PostgreSQL: `docker compose up -d postgres`.
-3. Configure environment variables in your shell or IntelliJ run configuration.
+3. Configure environment variables in IntelliJ or your shell.
 4. Run `mvn clean verify`.
-5. Start with `mvn spring-boot:run`.
-6. Health endpoint: `http://localhost:8080/actuator/health`.
-7. Import `postman/Enterprise-AI-Assistant.postman_collection.json`.
+5. Run `mvn spring-boot:run`.
+6. Check `http://localhost:8080/actuator/health`.
 
-Basic Auth is the default local mode. Demo credentials are `developer / change-me`; override them before sharing the application.
+Local Basic Auth defaults are `developer / change-me`; change them before sharing. For production use, configure JWT mode and a trusted OIDC issuer.
 
-## Enterprise JWT mode
+## Governance
 
-The application acts as an OAuth2 Resource Server; it validates tokens issued by an external OIDC provider and does not issue tokens or implement user registration. Activate `prod`, configure `JWT_ISSUER_URI`, and use `APP_SECURITY_MODE=jwt`. The roles claim defaults to `roles` and maps to Spring Security authorities. All application APIs require USER; `/api/v1/admin/**` requires ADMIN. See [AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md) for the token contract, issuer configuration, audience-validation follow-up and verification checklist.
+Configure `APP_REQUESTS_PER_MINUTE` (default 20) and `APP_DAILY_TOKEN_BUDGET` (default 100000). The token counter uses a documented character-based estimate, not exact provider billing tokens. Usage endpoints:
 
-## APIs
+- `GET /api/v1/usage/me` — current principal's usage.
+- `GET /api/v1/admin/usage/top?limit=20` — ADMIN-only daily usage leaderboard.
 
-- `POST /api/v1/chat`
-- `GET /api/v1/chat/stream?message=...`
-- `POST /api/v1/chat/plan`
-- `GET /api/v1/conversations`
-- `GET /api/v1/conversations/{id}/messages`
-- `DELETE /api/v1/conversations/{id}`
-- `POST /api/v1/knowledge/text`
-- `POST /api/v1/knowledge/pdf`
-- `GET /api/v1/knowledge/search?query=...`
-- `POST /api/v1/rag/ask`
+Rate limiting is process-local and resets on restart. Multi-replica production deployments must use a shared gateway or Redis-backed limiter. Audit events store metadata only, never prompts or model output. See [docs/USAGE-GOVERNANCE.md](docs/USAGE-GOVERNANCE.md).
 
-## Security boundaries
+## Security documentation
 
-JWT mode validates issuer and signature through Spring Security's issuer/JWK support. Explicit API audience validation must be configured for the selected identity provider before production. Role claim names and formats must match the provider's access-token contract. Tenant identity currently uses the authenticated principal name; for multi-issuer deployments use a composite immutable identity. Basic Auth is for local learning only.
-
-See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md), [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
-
-## Build and test
-
-```bash
-mvn clean verify
-```
-
-Model-backed endpoints require a configured provider and are not called by unit tests.
+See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md), [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).

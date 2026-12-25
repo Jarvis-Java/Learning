@@ -22,18 +22,22 @@ public class ChatController {
     }
 
     @PostMapping
-    public ChatResponse chat(@Valid @RequestBody ChatRequest request, Authentication auth) {
-        return chatService.chat(request, auth.getName());
+    public ChatResponse chat(@Valid @RequestBody ChatRequest request, Authentication auth,
+                             @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId) {
+        return chatService.chat(request, auth.getName(), correlationId);
     }
 
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> stream(@RequestParam @NotBlank @Size(max = 8000) String message) {
-        return chatService.stream(message);
+    public Flux<String> stream(@RequestParam @NotBlank @Size(max = 8000) String message,
+                               Authentication auth,
+                               @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId) {
+        return chatService.stream(message, auth.getName(), correlationId);
     }
 
     @PostMapping("/plan")
-    public TaskPlan plan(@Valid @RequestBody PlanRequest request) {
-        return chatService.createPlan(request.objective());
+    public TaskPlan plan(@Valid @RequestBody PlanRequest request, Authentication auth,
+                         @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId) {
+        return chatService.createPlan(request.objective(), auth.getName(), correlationId);
     }
 
     public record PlanRequest(@NotBlank @Size(max = 8000) String objective) { }

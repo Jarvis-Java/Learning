@@ -10,17 +10,11 @@ spring:
   sql:
     init:
       mode: never
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${JWT_ISSUER_URI}
 
 app:
   security:
-    mode: jwt
-    jwt:
-      roles-claim: ${JWT_ROLES_CLAIM:roles}
+    username: ${APP_USERNAME}
+    password: ${APP_PASSWORD}
 
 management:
   endpoints:

@@ -1,5 +1,7 @@
 package com.amit.aiassistant.exception;
 
+import com.amit.aiassistant.service.RateLimitService;
+import com.amit.aiassistant.service.UsageBudgetService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -19,6 +21,16 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail validation(MethodArgumentNotValidException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Request validation failed");
+    }
+
+    @ExceptionHandler(RateLimitService.RateLimitExceededException.class)
+    ProblemDetail rateLimit(RateLimitService.RateLimitExceededException ex) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+    }
+
+    @ExceptionHandler(UsageBudgetService.TokenBudgetExceededException.class)
+    ProblemDetail budget(UsageBudgetService.TokenBudgetExceededException ex) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
     }
 
     @ExceptionHandler(ResponseStatusException.class)
