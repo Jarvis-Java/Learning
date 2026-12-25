@@ -49,3 +49,12 @@
 - Added a frontend store-search behavior smoke test using the locally available TypeScript compiler and Node.js.
 - Recorded exact executed checks, environment blockers, incomplete capabilities and release gates in `docs/REVIEW_2026-12-25_FINAL_CHECKPOINT.md`.
 - This increment does not claim full application completion or release certification.
+
+
+## V10 — Kafka consumer inbox and dead-letter handling
+- Added notification-service Kafka consumption for order lifecycle events.
+- Added a PostgreSQL event inbox keyed by eventId; inbox insertion and notification creation share one transaction to make redelivery idempotent.
+- Added bounded retry handling and dead-letter publishing to the source topic's .DLT topic.
+- Added malformed/unsupported event validation and focused processor tests.
+- Configured notification-service Kafka consumer/producer serializers, group and local Compose broker connection.
+- Runtime Kafka, PostgreSQL migration, retry and DLT tests remain required; this increment is not release-certified.

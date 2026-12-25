@@ -15,6 +15,17 @@ spring:
     password: ${DATABASE_PASSWORD:local-change-me}
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:neighbourlink-notifications}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
 management:
   endpoints.web.exposure.include: health,info,metrics,prometheus
   endpoint.health.probes.enabled: true
@@ -22,3 +33,9 @@ management:
 app:
   security:
     audience: ${OIDC_AUDIENCE:neighbourlink-api}
+
+app:
+  events:
+    order-topic: ${APP_ORDER_EVENTS_TOPIC:commerce.order.lifecycle.v1}
+    group-id: ${KAFKA_CONSUMER_GROUP:neighbourlink-notifications}
+    dead-letter-suffix: ${KAFKA_DLT_SUFFIX:.DLT}

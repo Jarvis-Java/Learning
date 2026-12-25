@@ -14,11 +14,11 @@
 - Discovery service supports PostGIS radius search and store detail lookup.
 - Catalog service supports active product create/list/update/deactivate with pagination/category filtering and merchant-store ownership verification.
 - Inventory supports pessimistically locked stock reservations, idempotent reservation retries, stock adjustments with ledger entries, and scheduled expiry of unconfirmed reservations.
-- Order service supports order snapshots, idempotency payload comparison, lifecycle transitions and transactional outbox record creation.
+- Order service supports order snapshots, idempotency payload comparison, lifecycle transitions, transactional outbox writes and a scheduled Kafka relay with leased claims and retry backoff.
 - Checkout validates the signed-in customer and tenant claims, resolves the store/merchant through Discovery, reads authoritative prices from Catalog, then orchestrates inventory reservation, sandbox payment authorization, fulfillment job creation and in-app notification. It attempts compensation and looks up ambiguous downstream results.
 - Payment service supports sandbox authorization, idempotency payload validation and idempotent refund.
 - Fulfillment service supports idempotent delivery job creation, available-job discovery, delivery-partner self-acceptance, operator dispatch, guarded lifecycle transitions and location event ingestion.
-- Notification service persists idempotent in-app notifications.
+- Notification service persists idempotent in-app notifications and consumes order lifecycle events through Kafka with a PostgreSQL inbox, eventId deduplication and bounded retry/DLT handling.
 - React frontend supports Keycloak Authorization Code + PKCE, live store discovery, catalogue browsing, cart and sandbox checkout.
 - Local Docker Compose includes PostgreSQL/PostGIS, Kafka, Redis, Keycloak, MinIO, observability components, backend services, gateway and frontend.
 - AWS/GCP starter blueprints, API/event schemas, Postman collection and engineering documentation.
@@ -26,7 +26,7 @@
 ## Incomplete or not production-ready
 
 - Durable checkout saga persistence/recovery, retries/backoff/circuit breakers and reconciliation after process crashes.
-- Kafka outbox relay, event consumers, inbox deduplication and dead-letter handling. Outbox rows are written but not yet published by a relay.
+- Kafka consumer coverage for domain events beyond order-to-notification, DLT inspection/replay tooling and alerting, plus durable saga recovery. The order outbox relay and notification consumer are implemented as review-build foundations; live runtime qualification remains outstanding.
 - Merchant/store operator workflow UI, ownership scoping across all catalog/inventory actions, opening hours, verification documents and audit history.
 - Catalog update/delete, variants, price lists, pagination, search and media management.
 - Inventory reservation confirmation/consumption and complete order-to-stock settlement lifecycle.
@@ -55,3 +55,13 @@ Not executed / blocked:
 - PostgreSQL/PostGIS migrations, Keycloak realm import, OIDC browser login, service-to-service checkout, integration tests, browser tests, load tests and cloud deployment.
 
 Static validation is not a substitute for compilation or runtime testing. The project must not be described as fully tested or production-ready until the blocked checks pass in CI or a suitable environment.
+
+
+## V10 increment notes
+
+- Notification service consumes order lifecycle events from Kafka.
+- Event envelope validation requires eventId, tenantId, aggregateId, eventType and payload customerId/status.
+- The event inbox primary key provides idempotency across Kafka redelivery; inbox persistence and notification creation share a database transaction.
+- Transient failures receive three bounded retries before publishing to the source topic's DLT; malformed/unsupported messages are routed without retry.
+- Unit tests cover first delivery, duplicate delivery and malformed JSON. These tests have been authored but not executed in this environment.
+- Production topic provisioning, DLT retention/ACLs/alerts, DLT replay operations and consumer coverage for other domain events remain outstanding.
