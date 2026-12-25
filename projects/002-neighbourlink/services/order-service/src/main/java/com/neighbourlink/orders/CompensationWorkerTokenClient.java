@@ -2,6 +2,8 @@ package com.neighbourlink.orders;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -30,18 +32,17 @@ public class CompensationWorkerTokenClient {
 
     public String accessToken() {
         if (!configured()) throw new IllegalStateException("Compensation worker client credentials are not configured");
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", "client_credentials");
+        form.add("client_id", clientId);
+        form.add("client_secret", clientSecret);
         Map<?, ?> response = http.post().uri(tokenUri)
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .body("grant_type=client_credentials&client_id=" + encode(clientId)
-                + "&client_secret=" + encode(clientSecret))
+            .body(form)
             .retrieve().body(Map.class);
         Object token = response == null ? null : response.get("access_token");
         if (!(token instanceof String value) || value.isBlank())
             throw new IllegalStateException("Identity provider did not return a service access token");
         return value;
-    }
-
-    private static String encode(String value) {
-        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
     }
 }

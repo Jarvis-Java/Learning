@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1/inventory")
@@ -20,6 +21,7 @@ public class InventoryCommandController {
     }
 
     @DeleteMapping("/stores/{storeId}/skus/{sku}/reservations")
+    @PreAuthorize("hasAnyRole('COMPENSATION_WORKER', 'PLATFORM_ADMIN', 'SUPPORT_AGENT')")
     public InventoryBalance release(@PathVariable UUID storeId, @PathVariable String sku,
                                     @RequestBody @Valid QuantityRequest request) {
         return service.release(storeId, sku, request.quantity(), request.orderId());

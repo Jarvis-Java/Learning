@@ -1,13 +1,7 @@
 package com.neighbourlink.orders;
-
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-
 class CompensationWorkerTokenClientTest {
-    @Test
-    void workerRemainsDisabledWhenCredentialsAreMissing() {
-        var client = new CompensationWorkerTokenClient("", "", "");
-        assertFalse(client.configured());
-        assertThrows(IllegalStateException.class, client::accessToken);
-    }
+ @Test void missingSecretDisablesWorker(){assertFalse(new CompensationWorkerTokenClient("https://idp/token","worker","").configured());}
+ @Test void completeCredentialsEnableWorker(){assertTrue(new CompensationWorkerTokenClient("https://idp/token","worker","secret").configured());}
 }

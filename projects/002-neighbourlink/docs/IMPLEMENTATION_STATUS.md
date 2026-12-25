@@ -99,3 +99,13 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - Keycloak client provisioning, API audience mapping, inventory/payment role enforcement, and service-to-service object authorization require environment setup and verification before enabling.
 - No autonomous forward-checkout replay is introduced; only compensation tasks are executed.
 - Keycloak token issuance, downstream authorization, concurrent worker, crash/restart and full integration tests remain unexecuted.
+
+
+## V15 increment notes
+
+- Payment lookup-by-order and refund operations require COMPENSATION_WORKER, PLATFORM_ADMIN or SUPPORT_AGENT.
+- Inventory reservation release uses the same role policy; ordinary reservation and payment authorization remain unchanged.
+- Worker client-credentials requests use a MultiValueMap form body; token-provider failures are contained at the scheduled poll boundary.
+- Added Micrometer counters for poll starts, token failures, task success/failure and task duration; no tokens or secrets are logged.
+- Added focused authorization metadata and token-configuration tests. They are authored but not executed here.
+- Worker remains disabled by default. Configure the Keycloak service account with COMPENSATION_WORKER only and qualify issuer/audience/role validation across downstream services before enabling.
