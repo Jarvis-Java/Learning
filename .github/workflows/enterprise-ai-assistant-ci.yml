@@ -1,0 +1,51 @@
+name: Enterprise AI Assistant CI
+
+on:
+  push:
+    paths:
+      - "projects/003-enterprise-ai-assistant/enterprise-ai-assistant-v1/**"
+      - ".github/workflows/enterprise-ai-assistant-ci.yml"
+  pull_request:
+    paths:
+      - "projects/003-enterprise-ai-assistant/enterprise-ai-assistant-v1/**"
+      - ".github/workflows/enterprise-ai-assistant-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: ai_assistant
+          POSTGRES_USER: ai_user
+          POSTGRES_PASSWORD: ai_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ai_user -d ai_assistant"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: projects/003-enterprise-ai-assistant/enterprise-ai-assistant-v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Verify Maven project
+        run: mvn --batch-mode --no-transfer-progress clean verify
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/ai_assistant
+          DB_USERNAME: ai_user
+          DB_PASSWORD: ai_password
+          APP_USERNAME: ci-user
+          APP_PASSWORD: ci-password
+          OPENAI_API_KEY: ""
