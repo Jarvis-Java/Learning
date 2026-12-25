@@ -58,3 +58,11 @@
 - Added malformed/unsupported event validation and focused processor tests.
 - Configured notification-service Kafka consumer/producer serializers, group and local Compose broker connection.
 - Runtime Kafka, PostgreSQL migration, retry and DLT tests remain required; this increment is not release-certified.
+
+
+## V11 — durable checkout saga checkpoints
+- Added a persistent checkout saga record and per-step execution history for inventory, payment, fulfillment and notification calls.
+- Checkout now records idempotency keys, attempts, step outcomes and compensation/recovery state.
+- Added stale saga detection and operator-only recovery queue/resolution APIs for platform admins and support agents.
+- Added explicit operator-assisted recovery policy; uncertain downstream actions are not blindly replayed.
+- Runtime crash/restart, database and downstream integration tests remain required; not production-certified.

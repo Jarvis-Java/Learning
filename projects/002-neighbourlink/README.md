@@ -13,7 +13,7 @@ NeighbourLink is a hyperlocal commerce application for discovering neighbourhood
 - `discovery-service`: PostGIS radius search.
 - `catalog-service`: product create/list/update/deactivate with merchant ownership checks.
 - `inventory-service`: locked stock reservations, idempotent adjustments and scheduled reservation expiry.
-- `order-service`: order snapshots, idempotency, lifecycle and synchronous sandbox checkout orchestration with compensation attempts.
+- `order-service`: order snapshots, idempotency, lifecycle, Kafka outbox relay, synchronous checkout with compensation and durable saga checkpoints/recovery operations.
 - `payment-service`: idempotent sandbox payment authorization/refund simulation.
 - `fulfillment-service`: delivery job creation, partner acceptance, assignment, lifecycle and location event ingestion.
 - `notification-service`: persistent idempotent in-app notification queue with Kafka order-event consumption, database inbox deduplication and dead-letter publishing.
@@ -57,7 +57,7 @@ CI runs the static verifier, Maven verify, frontend production build and fronten
 
 ## Important delivery status
 
-This is an **engineering review build**, not a production-certified commerce platform. The current vertical slice includes authentication, discovery, catalogue browsing, cart and sandbox checkout foundations. Payment is simulated; email/SMS adapters, consumer operations for all domain events and durable saga recovery, full merchant/operator portals, live delivery tracking UI, production payment integration, cloud IaC modules, observability dashboards/alerts, and comprehensive end-to-end/resilience/security tests still require completion.
+This is an **engineering review build**, not a production-certified commerce platform. The current vertical slice includes authentication, discovery, catalogue browsing, cart and sandbox checkout foundations. Payment is simulated; email/SMS adapters, consumer operations for all domain events and automated saga replay, full merchant/operator portals, live delivery tracking UI, production payment integration, cloud IaC modules, observability dashboards/alerts, and comprehensive end-to-end/resilience/security tests still require completion.
 
 Maven, Docker and npm dependencies were unavailable in the current isolated execution environment, and outbound DNS resolution failed. Therefore full Java compilation/JUnit, frontend dependency-based build/tests, Compose startup, database migrations, service integration and browser checkout have not been executed here. Do not infer release readiness from static validation alone.
 

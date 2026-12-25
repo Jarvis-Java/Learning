@@ -25,7 +25,7 @@
 
 ## Incomplete or not production-ready
 
-- Durable checkout saga persistence/recovery, retries/backoff/circuit breakers and reconciliation after process crashes.
+- Automated checkout saga replay, policy-driven retries/backoff/circuit breakers and verified end-to-end crash recovery. V11 adds durable checkpoints, stale-saga detection and operator-assisted reconciliation; it deliberately avoids blind replay of uncertain downstream actions.
 - Kafka consumer coverage for domain events beyond order-to-notification, DLT inspection/replay tooling and alerting, plus durable saga recovery. The order outbox relay and notification consumer are implemented as review-build foundations; live runtime qualification remains outstanding.
 - Merchant/store operator workflow UI, ownership scoping across all catalog/inventory actions, opening hours, verification documents and audit history.
 - Catalog update/delete, variants, price lists, pagination, search and media management.
@@ -65,3 +65,14 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - Transient failures receive three bounded retries before publishing to the source topic's DLT; malformed/unsupported messages are routed without retry.
 - Unit tests cover first delivery, duplicate delivery and malformed JSON. These tests have been authored but not executed in this environment.
 - Production topic provisioning, DLT retention/ACLs/alerts, DLT replay operations and consumer coverage for other domain events remain outstanding.
+
+
+## V11 increment notes
+
+- Checkout persists a saga record before invoking downstream systems.
+- Inventory reservations (per line), payment authorization, fulfillment creation and notification enqueue each have a durable checkpoint and idempotency key.
+- Failures move the saga to compensation-required; completed compensation is recorded as COMPENSATED; incomplete compensation is moved to RECOVERY_REQUIRED.
+- A scheduled scan flags stale in-flight sagas for operator review.
+- Recovery queue and resolution APIs require PLATFORM_ADMIN or SUPPORT_AGENT roles.
+- The operator must inspect downstream service state before resolving. Automated step replay is not included.
+- Migration, Maven, end-to-end, crash/restart and authorization tests remain unexecuted in this environment.
