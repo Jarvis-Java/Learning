@@ -45,3 +45,6 @@ app:
   saga:
     recovery-timeout-minutes: ${APP_SAGA_RECOVERY_TIMEOUT_MINUTES:5}
     recovery-scan-ms: ${APP_SAGA_RECOVERY_SCAN_MS:60000}
+
+  saga:
+    compensation-lease-scan-ms: ${APP_SAGA_COMPENSATION_LEASE_SCAN_MS:30000}

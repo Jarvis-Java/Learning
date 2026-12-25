@@ -30,6 +30,7 @@ public class CheckoutController {
     private final OrderRepository repository;
     private final OrderLineRepository lines;
     private final CheckoutSagaService sagas;
+    private final CompensationRetryService compensationRetries;
     private final RestClient http;
     private final String inventory;
     private final String payment;
@@ -38,7 +39,7 @@ public class CheckoutController {
     private final String catalog;
     private final String discovery;
 
-    public CheckoutController(OrderApplicationService orders, OrderRepository repository, OrderLineRepository lines, CheckoutSagaService sagas,
+    public CheckoutController(OrderApplicationService orders, OrderRepository repository, OrderLineRepository lines, CheckoutSagaService sagas, CompensationRetryService compensationRetries,
         @Value("${app.services.inventory-url}") String inventory,
         @Value("${app.services.payment-url}") String payment,
         @Value("${app.services.fulfillment-url}") String fulfillment,
@@ -49,6 +50,7 @@ public class CheckoutController {
         this.repository = repository;
         this.lines = lines;
         this.sagas = sagas;
+        this.compensationRetries = compensationRetries;
         this.inventory = inventory;
         this.payment = payment;
         this.fulfillment = fulfillment;
@@ -163,7 +165,11 @@ public class CheckoutController {
                     http.post().uri(payment + "/api/v1/payments/{id}/refund", paymentInfo.get("paymentId")).retrieve().toBodilessEntity();
             } catch (org.springframework.web.client.HttpClientErrorException.NotFound absent) {
                 // No payment intent was created.
-            } catch (Exception ignored) { compensationSucceeded = false; }
+            } catch (Exception compensationFailure) {
+                compensationSucceeded = false;
+                compensationRetries.enqueue(order.getId(), "PAYMENT_REFUND", "order-" + order.getId(),
+                    Map.of("orderId", order.getId().toString()));
+            }
             try {
                 Map<?, ?> job = fulfillmentJobId == null
                     ? http.get().uri(fulfillment + "/internal/v1/fulfillment/jobs/by-order/{orderId}", order.getId()).retrieve().body(Map.class)
@@ -173,7 +179,11 @@ public class CheckoutController {
                     .body(Map.of("status", "CANCELLED")).retrieve().toBodilessEntity();
             } catch (org.springframework.web.client.HttpClientErrorException.NotFound absent) {
                 // No fulfillment job was created.
-            } catch (Exception ignored) { compensationSucceeded = false; }
+            } catch (Exception compensationFailure) {
+                compensationSucceeded = false;
+                compensationRetries.enqueue(order.getId(), "FULFILLMENT_CANCEL", "order-" + order.getId(),
+                    Map.of("orderId", order.getId().toString()));
+            }
             // Attempt release for every requested line, not only calls whose HTTP response arrived.
             // This handles a reservation that committed remotely but whose response timed out.
             for (var line : orderRequest.lines()) {
@@ -182,7 +192,12 @@ public class CheckoutController {
                     .body(Map.of("quantity", line.quantity(), "orderId", order.getId())).retrieve().toBodilessEntity(); }
                 catch (org.springframework.web.client.HttpClientErrorException.NotFound absent) {
                     // The reservation did not commit.
-                } catch (Exception ignored) { compensationSucceeded = false; }
+                } catch (Exception compensationFailure) {
+                    compensationSucceeded = false;
+                    compensationRetries.enqueue(order.getId(), "INVENTORY_RELEASE", line.sku(),
+                        Map.of("orderId", order.getId().toString(), "storeId", orderRequest.storeId().toString(),
+                            "sku", line.sku(), "quantity", line.quantity()));
+                }
             }
             try {
                 var current = repository.findById(order.getId()).orElseThrow();
