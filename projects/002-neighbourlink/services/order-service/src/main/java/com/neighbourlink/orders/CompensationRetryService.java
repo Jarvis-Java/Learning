@@ -3,6 +3,7 @@ package com.neighbourlink.orders;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,8 +41,7 @@ public class CompensationRetryService {
             SELECT id, order_id, action_type, dedupe_key, payload::text AS payload,
                    attempts, max_attempts, next_attempt_at, last_error
               FROM checkout_compensation_task
-             WHERE order_id=? AND ((state='PENDING' AND next_attempt_at <= now())
-                 OR (state='IN_PROGRESS' AND claimed_until < now()))
+             WHERE order_id=? AND state='PENDING' AND next_attempt_at <= now()
                AND attempts < max_attempts
              ORDER BY next_attempt_at, created_at
              LIMIT ?
@@ -59,10 +59,22 @@ public class CompensationRetryService {
             UPDATE checkout_compensation_task
                SET state='IN_PROGRESS', claimed_by=?, claimed_until=now() + interval '2 minutes',
                    attempts=attempts+1, updated_at=now()
-             WHERE id=? AND ((state='PENDING' AND next_attempt_at <= now())
-                 OR (state='IN_PROGRESS' AND claimed_until < now()))
+             WHERE id=? AND state='PENDING' AND next_attempt_at <= now()
                AND attempts < max_attempts
             """, actor, taskId) == 1;
+    }
+
+    @Scheduled(fixedDelayString = "${app.saga.compensation-lease-scan-ms:30000}")
+    @Transactional
+    public void requeueExpiredClaims() {
+        jdbc.update("""
+            UPDATE checkout_compensation_task
+               SET state=CASE WHEN attempts >= max_attempts THEN 'EXHAUSTED' ELSE 'PENDING' END,
+                   next_attempt_at=now(), claimed_until=NULL, claimed_by=NULL,
+                   last_error=COALESCE(last_error, 'Retry worker lease expired before a result was recorded.'),
+                   updated_at=now()
+             WHERE state='IN_PROGRESS' AND claimed_until < now()
+            """);
     }
 
     @Transactional

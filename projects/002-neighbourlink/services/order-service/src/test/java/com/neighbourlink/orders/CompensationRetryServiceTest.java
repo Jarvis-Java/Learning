@@ -32,9 +32,16 @@ class CompensationRetryServiceTest {
     }
 
     @Test
-    void retryFailurePersistsErrorAndBackoff() {
+    void retryFailurePersistsErrorAndExponentialBackoff() {
         UUID taskId = UUID.randomUUID();
         service.failed(taskId, "Downstream timeout");
         verify(jdbc).update(contains("power(2"), eq("Downstream timeout"), eq(taskId));
+    }
+
+    @Test
+    void expiredClaimsAreRequeuedOrExhaustedByAttemptLimit() {
+        service.requeueExpiredClaims();
+        verify(jdbc).update(contains("state='IN_PROGRESS' AND claimed_until < now()"));
+        verify(jdbc).update(contains("WHEN attempts >= max_attempts THEN 'EXHAUSTED'"));
     }
 }
