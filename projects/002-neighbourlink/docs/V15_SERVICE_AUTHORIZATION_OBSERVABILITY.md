@@ -27,3 +27,8 @@ V15 closes the downstream authorization gap left by the autonomous compensation 
 
 ## Tests and verification
 Added focused tests for payment and inventory authorization metadata and worker token configuration. These tests are authored, not executed. Maven/JUnit, PostgreSQL, Keycloak token issuance, downstream HTTP authorization, concurrency, crash/restart and end-to-end compensation remain unverified. This PR is not production certification.
+
+
+## Operator queue visibility
+
+Added `GET /api/v1/checkout/sagas/compensations/summary`, protected by the existing PLATFORM_ADMIN/SUPPORT_AGENT operator guard. It returns PENDING, IN_PROGRESS, COMPLETED and EXHAUSTED task counts plus the oldest pending task's next-attempt timestamp. This complements Prometheus metrics with a compact support-tool snapshot.

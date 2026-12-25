@@ -116,6 +116,19 @@ public class CompensationRetryService {
             """, message, taskId);
     }
 
+    public QueueSummary queueSummary() {
+        return jdbc.queryForObject("SELECT count(*) FILTER (WHERE state='PENDING') AS pending, " +
+            "count(*) FILTER (WHERE state='IN_PROGRESS') AS in_progress, " +
+            "count(*) FILTER (WHERE state='COMPLETED') AS completed, " +
+            "count(*) FILTER (WHERE state='EXHAUSTED') AS exhausted, " +
+            "min(next_attempt_at) FILTER (WHERE state='PENDING') AS oldest_pending_at " +
+            "FROM checkout_compensation_task", (rs, row) -> {
+                var timestamp = rs.getTimestamp("oldest_pending_at");
+                return new QueueSummary(rs.getLong("pending"), rs.getLong("in_progress"),
+                    rs.getLong("completed"), rs.getLong("exhausted"), timestamp == null ? null : timestamp.toInstant());
+            });
+    }
+
     public boolean allTasksCompleted(UUID orderId) {
         Integer total = jdbc.queryForObject("SELECT count(*) FROM checkout_compensation_task WHERE order_id=?", Integer.class, orderId);
         Integer completed = jdbc.queryForObject("SELECT count(*) FROM checkout_compensation_task WHERE order_id=? AND state='COMPLETED'", Integer.class, orderId);
@@ -139,6 +152,7 @@ public class CompensationRetryService {
                 rs.getTimestamp("next_attempt_at").toInstant(), rs.getString("last_error")), orderId);
     }
 
+    public record QueueSummary(long pending, long inProgress, long completed, long exhausted, Instant oldestPendingAt) {}
     public record Task(UUID id, UUID orderId, String actionType, String dedupeKey,
                        com.fasterxml.jackson.databind.JsonNode payload, int attempts,
                        int maxAttempts, Instant nextAttemptAt, String lastError) {}
