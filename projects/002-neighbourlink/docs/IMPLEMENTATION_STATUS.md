@@ -118,3 +118,13 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - Added an operator-only audit history endpoint and Flyway V5 migration.
 - Exhausted tasks still require human downstream reconciliation; reaching the retry ceiling is not proof of compensation.
 - Runtime migration, Maven/JUnit, authorization, concurrency and end-to-end checks remain unexecuted.
+
+
+## V17 increment notes
+
+- Outbox claims now receive a unique fencing token. Success/failure updates require the same token, preventing stale workers from overwriting a newer claim after lease expiry.
+- Delivery retries are bounded by max_attempts (default 12); exhausted events receive dead_lettered_at and are excluded from normal polling.
+- Added claimed, published, retry-scheduled and dead-lettered Micrometer counters.
+- Flyway V6 adds claim_token, max_attempts and dead_lettered_at with a check constraint and dead-letter index.
+- Kafka delivery remains at-least-once; consumers must deduplicate by eventId. Dead-letter replay is an operator-controlled procedure, not automatic.
+- Runtime Maven/JUnit, PostgreSQL/Flyway, Kafka broker, concurrent relay and crash/restart checks remain unexecuted.
