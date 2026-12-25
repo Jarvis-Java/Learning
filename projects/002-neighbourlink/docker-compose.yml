@@ -70,10 +70,7 @@ services:
       DATABASE_USERNAME: neighbourlink
       DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
       FLYWAY_ENABLED: "true"
-      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
-      KAFKA_CONSUMER_GROUP: "neighbourlink-notifications"
-      APP_ORDER_EVENTS_TOPIC: "commerce.order.lifecycle.v1"
-    depends_on: {postgres: {condition: service_healthy}, kafka: {condition: service_started}}
+    depends_on: {postgres: {condition: service_healthy}}
   merchant-service:
     build:
       context: .
@@ -174,7 +171,10 @@ services:
       DATABASE_USERNAME: neighbourlink
       DATABASE_PASSWORD: "${DATABASE_PASSWORD:-local-change-me}"
       FLYWAY_ENABLED: "true"
-    depends_on: {postgres: {condition: service_healthy}}
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      KAFKA_CONSUMER_GROUP: "neighbourlink-notifications"
+      APP_ORDER_EVENTS_TOPIC: "commerce.order.lifecycle.v1"
+    depends_on: {postgres: {condition: service_healthy}, kafka: {condition: service_started}}
   identity-service:
     build:
       context: .

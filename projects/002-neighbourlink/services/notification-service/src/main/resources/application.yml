@@ -33,8 +33,6 @@ management:
 app:
   security:
     audience: ${OIDC_AUDIENCE:neighbourlink-api}
-
-app:
   events:
     order-topic: ${APP_ORDER_EVENTS_TOPIC:commerce.order.lifecycle.v1}
     group-id: ${KAFKA_CONSUMER_GROUP:neighbourlink-notifications}
