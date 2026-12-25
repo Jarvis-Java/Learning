@@ -19,6 +19,8 @@ spring:
     open-in-view: false
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 management:
   endpoints.web.exposure.include: health,info,metrics,prometheus
   endpoint.health.probes.enabled: true
@@ -33,3 +35,9 @@ app:
     discovery-url: ${DISCOVERY_URL:http://localhost:8093}
   security:
     audience: ${OIDC_AUDIENCE:neighbourlink-api}
+  outbox:
+    topic: ${APP_OUTBOX_TOPIC:commerce.order.lifecycle.v1}
+    poll-interval-ms: ${APP_OUTBOX_POLL_INTERVAL_MS:1000}
+    batch-size: ${APP_OUTBOX_BATCH_SIZE:50}
+    lease-seconds: ${APP_OUTBOX_LEASE_SECONDS:60}
+    send-timeout-ms: ${APP_OUTBOX_SEND_TIMEOUT_MS:5000}

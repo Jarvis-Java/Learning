@@ -129,7 +129,9 @@ services:
       NOTIFICATION_URL: "http://notification-service:8099"
       CATALOG_URL: "http://catalog-service:8094"
       DISCOVERY_URL: "http://discovery-service:8093"
-    depends_on: {postgres: {condition: service_healthy}}
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      APP_OUTBOX_TOPIC: "commerce.order.lifecycle.v1"
+    depends_on: {postgres: {condition: service_healthy}, kafka: {condition: service_started}}
   payment-service:
     build:
       context: .
