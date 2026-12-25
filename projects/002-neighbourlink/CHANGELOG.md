@@ -76,3 +76,12 @@
 - Automatically marks the saga compensated and cancels an order still in COMPENSATION_REQUIRED after every compensation task completes.
 - Background execution and service-account authorization are intentionally deferred; retries are operator-triggered.
 - Flyway, Maven, downstream integration and concurrency tests remain required.
+
+
+## V13 — autonomous compensation worker foundation
+- Added a scheduled, bounded compensation worker that polls due tasks and executes refund, fulfillment cancellation and inventory release actions.
+- Added Keycloak client-credentials token acquisition; worker is disabled by default and requires explicit deployment configuration.
+- Added COMPENSATION_WORKER authorization to fulfillment cancellation without granting platform-admin privileges.
+- Consolidated saga worker configuration and added Compose environment wiring.
+- Documented confidential Keycloak client provisioning, audience/role requirements and downstream authorization qualification.
+- Runtime service-token, audience, role, concurrency and downstream integration tests remain required; do not enable until those gates pass.

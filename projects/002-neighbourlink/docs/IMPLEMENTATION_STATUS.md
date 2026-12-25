@@ -88,3 +88,14 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - When all compensation tasks complete, the saga becomes COMPENSATED and an order in COMPENSATION_REQUIRED transitions to CANCELLED.
 - Retries are operator-triggered, not an autonomous background worker. A dedicated service identity and operational controls are required before enabling unattended execution.
 - Flyway V4 and authored unit tests require CI/Docker execution; downstream authorization and idempotency must be validated.
+
+
+## V13 increment notes
+
+- A scheduled compensation worker polls due task rows and claims work through the V12 database lease.
+- Worker obtains a Keycloak client-credentials token from a confidential service client; credentials are environment-injected and not stored in source.
+- Worker is disabled by default. Missing credentials also prevent execution.
+- Fulfillment cancellation accepts the dedicated COMPENSATION_WORKER role.
+- Keycloak client provisioning, API audience mapping, inventory/payment role enforcement, and service-to-service object authorization require environment setup and verification before enabling.
+- No autonomous forward-checkout replay is introduced; only compensation tasks are executed.
+- Keycloak token issuance, downstream authorization, concurrent worker, crash/restart and full integration tests remain unexecuted.

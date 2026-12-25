@@ -131,6 +131,11 @@ services:
       DISCOVERY_URL: "http://discovery-service:8093"
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
       APP_OUTBOX_TOPIC: "commerce.order.lifecycle.v1"
+      APP_SAGA_WORKER_ENABLED: "${APP_SAGA_WORKER_ENABLED:-false}"
+      OIDC_TOKEN_URI: "http://keycloak:8080/realms/neighbourlink/protocol/openid-connect/token"
+      SAGA_WORKER_CLIENT_ID: "${SAGA_WORKER_CLIENT_ID:-neighbourlink-compensation-worker}"
+      SAGA_WORKER_CLIENT_SECRET: "${SAGA_WORKER_CLIENT_SECRET:-}"
+
     depends_on: {postgres: {condition: service_healthy}, kafka: {condition: service_started}}
   payment-service:
     build:

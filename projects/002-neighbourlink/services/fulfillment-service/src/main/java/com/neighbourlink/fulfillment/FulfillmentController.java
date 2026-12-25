@@ -148,7 +148,7 @@ public class FulfillmentController {
     }
 
     private void requireAssignedOrOperator(UUID id, Jwt jwt) {
-        if (hasRole(jwt, "PLATFORM_ADMIN") || hasRole(jwt, "STORE_OPERATOR")) return;
+        if (hasRole(jwt, "PLATFORM_ADMIN") || hasRole(jwt, "STORE_OPERATOR") || hasRole(jwt, "COMPENSATION_WORKER")) return;
         requireAssignedPartnerOrAdmin(id, jwt);
     }
 

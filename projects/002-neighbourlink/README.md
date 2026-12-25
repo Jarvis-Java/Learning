@@ -13,7 +13,7 @@ NeighbourLink is a hyperlocal commerce application for discovering neighbourhood
 - `discovery-service`: PostGIS radius search.
 - `catalog-service`: product create/list/update/deactivate with merchant ownership checks.
 - `inventory-service`: locked stock reservations, idempotent adjustments and scheduled reservation expiry.
-- `order-service`: order snapshots, idempotency, lifecycle, Kafka outbox relay, synchronous checkout, durable saga checkpoints and a bounded operator-triggered compensation retry queue.
+- `order-service`: order snapshots, idempotency, lifecycle, Kafka outbox relay, synchronous checkout, durable saga checkpoints, bounded compensation retries and a disabled-by-default client-credentials recovery worker.
 - `payment-service`: idempotent sandbox payment authorization/refund simulation.
 - `fulfillment-service`: delivery job creation, partner acceptance, assignment, lifecycle and location event ingestion.
 - `notification-service`: persistent idempotent in-app notification queue with Kafka order-event consumption, database inbox deduplication and dead-letter publishing.
