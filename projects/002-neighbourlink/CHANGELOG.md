@@ -13,7 +13,6 @@
 - Added API validation/error mapping and unit tests for lifecycle behavior.
 - Updated order-service and implementation status documentation.
 
-
 ## V4 - Checkout vertical slice
 - Added catalog, merchant, inventory query and idempotent stock reservation APIs.
 - Added payment sandbox, fulfillment job and notification APIs.
@@ -35,7 +34,6 @@
 - Added the offline static verification script to the GitHub Actions backend job.
 
 ## V6 engineering increment — identity boundary
-
 - Added Spring Security OAuth2 Resource Server support to identity-service.
 - Added JWT issuer validation configuration using the Keycloak realm issuer.
 - Added Keycloak realm-role and OAuth scope to Spring Security authority mapping.
@@ -50,7 +48,6 @@
 - Recorded exact executed checks, environment blockers, incomplete capabilities and release gates in `docs/REVIEW_2026-12-25_FINAL_CHECKPOINT.md`.
 - This increment does not claim full application completion or release certification.
 
-
 ## V10 — Kafka consumer inbox and dead-letter handling
 - Added notification-service Kafka consumption for order lifecycle events.
 - Added a PostgreSQL event inbox keyed by eventId; inbox insertion and notification creation share one transaction to make redelivery idempotent.
@@ -59,14 +56,12 @@
 - Configured notification-service Kafka consumer/producer serializers, group and local Compose broker connection.
 - Runtime Kafka, PostgreSQL migration, retry and DLT tests remain required; this increment is not release-certified.
 
-
 ## V11 — durable checkout saga checkpoints
 - Added a persistent checkout saga record and per-step execution history for inventory, payment, fulfillment and notification calls.
 - Checkout now records idempotency keys, attempts, step outcomes and compensation/recovery state.
 - Added stale saga detection and operator-only recovery queue/resolution APIs for platform admins and support agents.
 - Added explicit operator-assisted recovery policy; uncertain downstream actions are not blindly replayed.
 - Runtime crash/restart, database and downstream integration tests remain required; not production-certified.
-
 
 ## V12 — bounded checkout compensation retries
 - Added durable compensation tasks for payment refunds, fulfillment cancellation and inventory release.
@@ -77,7 +72,6 @@
 - Background execution and service-account authorization are intentionally deferred; retries are operator-triggered.
 - Flyway, Maven, downstream integration and concurrency tests remain required.
 
-
 ## V13 — autonomous compensation worker foundation
 - Added a scheduled, bounded compensation worker that polls due tasks and executes refund, fulfillment cancellation and inventory release actions.
 - Added Keycloak client-credentials token acquisition; worker is disabled by default and requires explicit deployment configuration.
@@ -86,12 +80,10 @@
 - Documented confidential Keycloak client provisioning, audience/role requirements and downstream authorization qualification.
 - Runtime service-token, audience, role, concurrency and downstream integration tests remain required; do not enable until those gates pass.
 
-
 ## V14 — autonomous compensation lifecycle finalization
 - Added a shared transactional finalizer for completed compensation task sets.
 - Both operator-triggered retries and the scheduled worker now transition eligible orders to CANCELLED and mark their checkout saga COMPENSATED only after every durable compensation task is complete.
 - Kept the worker disabled by default and documented remaining downstream authorization and runtime verification gates.
-
 
 ## V15 — compensation service authorization and observability
 - Restricted payment lookup/refund and inventory reservation release to COMPENSATION_WORKER, PLATFORM_ADMIN or SUPPORT_AGENT.
@@ -100,17 +92,22 @@
 - Added authorization metadata tests, token configuration tests and V15 operational guidance.
 - Runtime Maven/JUnit, Keycloak and downstream integration checks remain required.
 
-
 ## V16 — guarded and audited saga resolution
 - Prevented manual saga resolution while durable compensation tasks remain PENDING or IN_PROGRESS.
 - Added a Flyway audit table recording operator identity, resolution note, exhausted-task count and timestamp.
 - Added an operator-only resolution audit read endpoint.
 - Runtime migration, transaction, authorization and integration checks remain outstanding.
 
-
 ## V17 — fenced transactional outbox delivery
 - Added per-claim fencing tokens so a worker with an expired lease cannot mark an event published or reschedule it after another worker has reclaimed it.
 - Added a configurable-by-migration retry ceiling (default 12) and durable dead-letter timestamp for events that exhaust delivery attempts.
 - Excluded dead-lettered events from automatic polling and added Micrometer delivery outcome counters.
-- Added Flyway V6 and operational guidance for inspecting and replaying dead-lettered events.
+- Added Flyway V6 and operational guidance for at-least-once delivery.
 - Runtime PostgreSQL, Kafka, concurrency and crash/restart verification remain required.
+
+## V18 — audited outbox dead-letter replay
+- Added a PLATFORM_ADMIN-only API to inspect dead-lettered outbox rows and request controlled replay.
+- Replay preserves the original event ID and payload while clearing terminal retry/lease state.
+- Added transactional replay audit history with authenticated actor, reason, prior attempt count and timestamp.
+- Added Flyway V7 and operational safety guidance; delivery remains at-least-once.
+- Maven/JUnit, migration, authorization and Kafka replay tests remain required.
