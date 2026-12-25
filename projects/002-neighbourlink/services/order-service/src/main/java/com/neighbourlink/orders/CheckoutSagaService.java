@@ -177,6 +177,8 @@ public class CheckoutSagaService {
         return value.length() > 2000 ? value.substring(0, 2000) : value;
     }
 
-    public record ResolutionAudit(UUID id, UUID orderId, String actor, String resolution, int exhaustedTaskCount, Instant resolvedAt) {}\n\n    public record SagaRecord(UUID orderId, UUID tenantId, UUID customerId, String state,
+    public record ResolutionAudit(UUID id, UUID orderId, String actor, String resolution, int exhaustedTaskCount, Instant resolvedAt) {}
+
+    public record SagaRecord(UUID orderId, UUID tenantId, UUID customerId, String state,
                              String currentStep, String lastError, Instant createdAt, Instant updatedAt) {}
 }
