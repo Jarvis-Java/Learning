@@ -1,0 +1,36 @@
+{
+  "info": {
+    "name": "Enterprise AI Assistant - Retention Governance",
+    "description": "Admin-only preview and explicit purge operations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Preview eligible conversation data",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Basic {{admin_basic}}" }],
+        "url": "{{base_url}}/api/v1/admin/privacy/retention/preview"
+      }
+    },
+    {
+      "name": "Purge expired conversations - destructive",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Basic {{admin_basic}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"confirmation\":\"PURGE_EXPIRED_CONVERSATIONS\"}"
+        },
+        "url": "{{base_url}}/api/v1/admin/privacy/retention/purge"
+      }
+    }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "admin_basic", "value": "" }
+  ]
+}
