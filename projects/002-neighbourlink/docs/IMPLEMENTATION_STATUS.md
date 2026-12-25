@@ -128,3 +128,13 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - Flyway V6 adds claim_token, max_attempts and dead_lettered_at with a check constraint and dead-letter index.
 - Kafka delivery remains at-least-once; consumers must deduplicate by eventId. Dead-letter replay is an operator-controlled procedure, not automatic.
 - Runtime Maven/JUnit, PostgreSQL/Flyway, Kafka broker, concurrent relay and crash/restart checks remain unexecuted.
+
+
+## V18 increment notes
+
+- Dead-letter listing is limited to 1–100 rows and returns operational metadata, not the event payload.
+- Replay requires a nonblank operator reason and takes the actor from the authenticated principal.
+- Replay is transactional with a conditional update and audit insert; the original event ID and payload remain unchanged.
+- Replaying is not proof that a prior Kafka send did not succeed. Confirm downstream state and deduplication before use.
+- Verify method security is enabled and PLATFORM_ADMIN maps to ROLE_PLATFORM_ADMIN before exposing these routes.
+- Runtime migration, Maven/JUnit, authorization, concurrency and Kafka checks remain unexecuted.

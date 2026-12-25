@@ -114,3 +114,11 @@
 - Excluded dead-lettered events from automatic polling and added Micrometer delivery outcome counters.
 - Added Flyway V6 and operational guidance for inspecting and replaying dead-lettered events.
 - Runtime PostgreSQL, Kafka, concurrency and crash/restart verification remain required.
+
+
+## V18 — audited outbox dead-letter replay
+- Added a PLATFORM_ADMIN-only API to inspect dead-lettered outbox rows and request controlled replay.
+- Replay preserves the original event ID and payload while clearing terminal retry/lease state.
+- Added transactional replay audit history with authenticated actor, reason, prior attempt count and timestamp.
+- Added Flyway V7 and operational safety guidance; delivery remains at-least-once.
+- Maven/JUnit, migration, authorization and Kafka replay tests remain required.
