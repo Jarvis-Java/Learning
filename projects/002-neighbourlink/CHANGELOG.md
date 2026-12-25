@@ -66,3 +66,13 @@
 - Added stale saga detection and operator-only recovery queue/resolution APIs for platform admins and support agents.
 - Added explicit operator-assisted recovery policy; uncertain downstream actions are not blindly replayed.
 - Runtime crash/restart, database and downstream integration tests remain required; not production-certified.
+
+
+## V12 — bounded checkout compensation retries
+- Added durable compensation tasks for payment refunds, fulfillment cancellation and inventory release.
+- Failed immediate compensation attempts are persisted with resource-specific deduplication keys.
+- Added leased claims, expired-claim recovery, exponential backoff capped at one hour and an eight-attempt ceiling.
+- Added operator endpoints to inspect task state and trigger due retries using the authenticated support/admin identity.
+- Automatically marks the saga compensated and cancels an order still in COMPENSATION_REQUIRED after every compensation task completes.
+- Background execution and service-account authorization are intentionally deferred; retries are operator-triggered.
+- Flyway, Maven, downstream integration and concurrency tests remain required.

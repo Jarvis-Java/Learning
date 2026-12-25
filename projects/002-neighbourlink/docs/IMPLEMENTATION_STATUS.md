@@ -25,7 +25,7 @@
 
 ## Incomplete or not production-ready
 
-- Automated checkout saga replay, policy-driven retries/backoff/circuit breakers and verified end-to-end crash recovery. V11 adds durable checkpoints, stale-saga detection and operator-assisted reconciliation; it deliberately avoids blind replay of uncertain downstream actions.
+- Autonomous background saga replay, forward-step recovery, circuit breakers and verified end-to-end crash recovery. V11 adds durable checkpoints; V12 adds a durable compensation queue with leased claims, bounded exponential backoff and operator-triggered retries using the authenticated operator context. It deliberately does not replay forward checkout steps or run unauthenticated background calls.
 - Kafka consumer coverage for domain events beyond order-to-notification, DLT inspection/replay tooling and alerting, plus durable saga recovery. The order outbox relay and notification consumer are implemented as review-build foundations; live runtime qualification remains outstanding.
 - Merchant/store operator workflow UI, ownership scoping across all catalog/inventory actions, opening hours, verification documents and audit history.
 - Catalog update/delete, variants, price lists, pagination, search and media management.
@@ -76,3 +76,15 @@ Static validation is not a substitute for compilation or runtime testing. The pr
 - Recovery queue and resolution APIs require PLATFORM_ADMIN or SUPPORT_AGENT roles.
 - The operator must inspect downstream service state before resolving. Automated step replay is not included.
 - Migration, Maven, end-to-end, crash/restart and authorization tests remain unexecuted in this environment.
+
+
+## V12 increment notes
+
+- Failed payment refund, fulfillment cancellation and per-SKU inventory release operations are persisted as deduplicated compensation tasks.
+- Task claims are atomic and leased; abandoned IN_PROGRESS tasks become eligible after lease expiry.
+- Retry policy uses exponential backoff starting at 30 seconds, capped at one hour, with eight maximum attempts.
+- PLATFORM_ADMIN and SUPPORT_AGENT can inspect tasks and trigger due retries; downstream calls forward the operator's validated JWT.
+- 404 responses for the target payment/job/reservation are treated as already compensated.
+- When all compensation tasks complete, the saga becomes COMPENSATED and an order in COMPENSATION_REQUIRED transitions to CANCELLED.
+- Retries are operator-triggered, not an autonomous background worker. A dedicated service identity and operational controls are required before enabling unattended execution.
+- Flyway V4 and authored unit tests require CI/Docker execution; downstream authorization and idempotency must be validated.
