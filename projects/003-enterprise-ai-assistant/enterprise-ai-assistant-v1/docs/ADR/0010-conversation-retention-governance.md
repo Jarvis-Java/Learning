@@ -21,5 +21,5 @@ audit event share a transaction.
 - Operators can inspect the deletion scope before execution.
 - Purge is deliberate rather than scheduled automatically.
 - Conversation deletion cascades to messages and assistant feedback.
-- Legal holds, document/vector deletion and backup expiry remain deployment-level
-  responsibilities and must be integrated before production use.
+- Legal holds are implemented by ADR 0011 and must be verified under PostgreSQL concurrency tests.
+- Document/vector deletion and backup expiry remain separate deployment responsibilities.

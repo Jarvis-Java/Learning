@@ -6,5 +6,6 @@ public record RetentionPreview(
         int retentionDays,
         OffsetDateTime cutoff,
         long conversationsEligible,
-        long messagesEligible) {
+        long messagesEligible,
+        long conversationsProtectedByLegalHold) {
 }

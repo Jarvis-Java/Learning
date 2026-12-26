@@ -10,10 +10,10 @@ import static org.mockito.Mockito.*;
 
 class RetentionGovernanceControllerTest {
     @Test
-    void previewDelegatesToGovernanceService() {
+    void previewDelegatesToGovernanceServiceIncludingLegalHoldCount() {
         RetentionGovernanceService service = mock(RetentionGovernanceService.class);
         RetentionPreview preview = new RetentionPreview(180,
-                java.time.OffsetDateTime.parse("2026-06-28T00:00:00Z"), 2, 8);
+                java.time.OffsetDateTime.parse("2026-06-28T00:00:00Z"), 2, 8, 1);
         when(service.preview()).thenReturn(preview);
 
         assertEquals(preview, new RetentionGovernanceController(service).preview());
@@ -37,7 +37,7 @@ class RetentionGovernanceControllerTest {
     void purgeUsesAuthenticatedAdministrator() {
         RetentionGovernanceService service = mock(RetentionGovernanceService.class);
         RetentionPurgeResult result = new RetentionPurgeResult(
-                java.time.OffsetDateTime.parse("2026-12-25T12:00:00Z"), 180, 2, 8);
+                java.time.OffsetDateTime.parse("2026-12-25T12:00:00Z"), 180, 2, 8, 1);
         when(service.purge("ops-admin")).thenReturn(result);
         var auth = new UsernamePasswordAuthenticationToken("ops-admin", "n/a");
 

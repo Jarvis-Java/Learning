@@ -47,7 +47,6 @@ CREATE TABLE IF NOT EXISTS audit_events (
 CREATE INDEX IF NOT EXISTS idx_audit_events_principal_created ON audit_events(principal, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_events_action_created ON audit_events(action, created_at DESC);
 
-
 CREATE TABLE IF NOT EXISTS assistant_feedback (
   id BIGSERIAL PRIMARY KEY,
   message_id BIGINT NOT NULL UNIQUE REFERENCES chat_messages(id) ON DELETE CASCADE,
@@ -63,3 +62,23 @@ CREATE INDEX IF NOT EXISTS idx_assistant_feedback_owner_updated
   ON assistant_feedback(owner, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_assistant_feedback_owner_rating
   ON assistant_feedback(owner, rating);
+
+-- Legal-hold history is intentionally not foreign-key cascaded from conversations:
+-- released hold evidence must survive conversation deletion.
+CREATE TABLE IF NOT EXISTS conversation_legal_holds (
+  id UUID PRIMARY KEY,
+  conversation_id VARCHAR(36) NOT NULL,
+  reason VARCHAR(500) NOT NULL,
+  legal_reference VARCHAR(160) NOT NULL,
+  created_by VARCHAR(200) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  released_by VARCHAR(200),
+  released_at TIMESTAMPTZ,
+  release_reason VARCHAR(500),
+  CHECK ((released_at IS NULL AND released_by IS NULL AND release_reason IS NULL)
+      OR (released_at IS NOT NULL AND released_by IS NOT NULL AND release_reason IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_conversation_active_legal_hold
+  ON conversation_legal_holds(conversation_id) WHERE released_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_conversation_legal_holds_active
+  ON conversation_legal_holds(created_at) WHERE released_at IS NULL;

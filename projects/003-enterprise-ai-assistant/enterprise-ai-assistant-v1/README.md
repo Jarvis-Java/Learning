@@ -52,3 +52,8 @@ Conversation retention defaults to 180 days and can be configured with
 `APP_CONVERSATION_RETENTION_DAYS` (30–3650). Configure a separate admin account
 using `APP_ADMIN_USERNAME` and `APP_ADMIN_PASSWORD` to access the admin-only
 preview and explicit purge endpoints. See [docs/RETENTION-GOVERNANCE.md](docs/RETENTION-GOVERNANCE.md).
+
+
+## Legal-hold protected retention
+
+Administrators can place, inspect and release conversation legal holds. Expired conversations with an active hold are excluded from both retention preview eligibility and purge. Hold placement and release require a reason/reference and are recorded in metadata-only audit events. See [docs/LEGAL-HOLD-GOVERNANCE.md](docs/LEGAL-HOLD-GOVERNANCE.md) and import [postman/legal-hold-governance.postman_collection.json](postman/legal-hold-governance.postman_collection.json).
