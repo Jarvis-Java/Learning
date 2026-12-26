@@ -1,0 +1,39 @@
+{
+  "info": {
+    "name": "Enterprise AI Assistant - Feedback Analytics",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Admin daily feedback analytics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Basic {{admin_basic}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/admin/feedback/daily?from={{from}}&to={{to}}"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "admin_basic",
+      "value": ""
+    },
+    {
+      "key": "from",
+      "value": "2026-12-01"
+    },
+    {
+      "key": "to",
+      "value": "2026-12-26"
+    }
+  ]
+}
