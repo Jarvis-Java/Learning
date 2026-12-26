@@ -129,7 +129,7 @@ public class KnowledgeGovernanceService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only approved documents can be published");
         }
         int chunks = knowledge.ingestApproved(doc.owner(), doc.source(), doc.content(),
-                doc.contentType(), doc.contentSha256(), id.toString());
+                doc.contentType(), doc.digest(), id.toString());
         jdbc.update("""
                 UPDATE knowledge_documents
                    SET status = 'PUBLISHED', published_at = CURRENT_TIMESTAMP,
