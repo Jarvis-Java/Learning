@@ -18,8 +18,7 @@ Both endpoints require an authenticated principal with the `ADMIN` role.
 Purge requires the exact JSON confirmation value
 `{"confirmation":"PURGE_EXPIRED_CONVERSATIONS"}`. The operation is transactional
 and writes a metadata-only audit event. Review the preview immediately before
-purging. The retention service does not override legal holds; deployments must
-exclude held records before enabling purge or implement a legal-hold predicate.
+purging. Active legal holds are enforced by the database query predicate. See [LEGAL-HOLD-GOVERNANCE.md](LEGAL-HOLD-GOVERNANCE.md) for placement, release, evidence retention and concurrency controls.
 
 ## Operational controls
 
