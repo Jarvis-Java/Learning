@@ -128,6 +128,10 @@ public class KnowledgeGovernanceService {
         if (doc.status() != KnowledgeDocumentStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only approved documents can be published");
         }
+        if (!sha256(doc.content()).equals(doc.digest())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Staged document integrity check failed; publication was blocked");
+        }
         int chunks = knowledge.ingestApproved(doc.owner(), doc.source(), doc.content(),
                 doc.contentType(), doc.digest(), id.toString());
         jdbc.update("""

@@ -30,7 +30,7 @@ The authenticated principal is taken from Spring Security, never from request da
 
 ## Integrity, concurrency and retrieval
 
-- SHA-256 is calculated over extracted UTF-8 text.
+- SHA-256 is calculated over extracted UTF-8 text and verified again immediately before publication.
 - Duplicate content per owner is blocked by a unique database index.
 - Review and publication lock the row and use SERIALIZABLE isolation.
 - Vector chunks carry tenant key, document ID, content hash, content type and publication state.
