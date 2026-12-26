@@ -1,0 +1,75 @@
+{
+  "info": {
+    "name": "Enterprise AI Assistant - Knowledge Governance",
+    "description": "Contributor submission and administrator review/publication workflow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Submit text for review",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key":"Authorization","value":"Basic {{user_basic}}"},
+          {"key":"Content-Type","value":"application/json"}
+        ],
+        "body":{"mode":"raw","raw":"{\"source\":\"employee-handbook.txt\",\"text\":\"Synthetic policy content for the demo knowledge base.\"}"},
+        "url":"{{base_url}}/api/v1/knowledge/text"
+      }
+    },
+    {
+      "name": "List my submissions",
+      "request": {
+        "method":"GET",
+        "header":[{"key":"Authorization","value":"Basic {{user_basic}}"}],
+        "url":"{{base_url}}/api/v1/knowledge/governance/mine?limit=50"
+      }
+    },
+    {
+      "name": "Admin review queue",
+      "request": {
+        "method":"GET",
+        "header":[{"key":"Authorization","value":"Basic {{admin_basic}}"}],
+        "url":"{{base_url}}/api/v1/admin/knowledge/review-queue?limit=50"
+      }
+    },
+    {
+      "name": "Approve submission",
+      "request": {
+        "method":"POST",
+        "header":[
+          {"key":"Authorization","value":"Basic {{admin_basic}}"},
+          {"key":"Content-Type","value":"application/json"}
+        ],
+        "body":{"mode":"raw","raw":"{\"decision\":\"APPROVE\",\"reason\":\"Synthetic source owner and policy scope verified.\"}"},
+        "url":"{{base_url}}/api/v1/admin/knowledge/{{document_id}}/decision"
+      }
+    },
+    {
+      "name": "Reject submission",
+      "request": {
+        "method":"POST",
+        "header":[
+          {"key":"Authorization","value":"Basic {{admin_basic}}"},
+          {"key":"Content-Type","value":"application/json"}
+        ],
+        "body":{"mode":"raw","raw":"{\"decision\":\"REJECT\",\"reason\":\"Source authority could not be verified.\"}"},
+        "url":"{{base_url}}/api/v1/admin/knowledge/{{document_id}}/decision"
+      }
+    },
+    {
+      "name": "Retry approved publication",
+      "request": {
+        "method":"POST",
+        "header":[{"key":"Authorization","value":"Basic {{admin_basic}}"}],
+        "url":"{{base_url}}/api/v1/admin/knowledge/{{document_id}}/publish"
+      }
+    }
+  ],
+  "variable":[
+    {"key":"base_url","value":"http://localhost:8080"},
+    {"key":"user_basic","value":""},
+    {"key":"admin_basic","value":""},
+    {"key":"document_id","value":""}
+  ]
+}

@@ -13,47 +13,43 @@ A learning-oriented enterprise AI assistant built with Java 25, Spring Boot 4.2.
 - Metadata-only audit events with correlation IDs.
 - Per-user usage endpoint and ADMIN usage leaderboard.
 - ProblemDetail API errors, Actuator, Micrometer, Docker Compose and JDK 25 CI.
+- Feedback ratings, retention governance, legal holds and data export.
+- Knowledge document provenance, maker-checker approval, rejection, publication and retryable vector indexing.
 
 ## Requirements and setup
 
 Requires JDK 25, Maven 3.9+, Docker and an OpenAI key or configured Ollama models.
 
-1. Copy `.env.example` to `.env`; do not commit secrets.
-2. Start PostgreSQL: `docker compose up -d postgres`.
+1. Copy .env.example to .env; do not commit secrets.
+2. Start PostgreSQL: docker compose up -d postgres.
 3. Configure environment variables in IntelliJ or your shell.
-4. Run `mvn clean verify`.
-5. Run `mvn spring-boot:run`.
-6. Check `http://localhost:8080/actuator/health`.
+4. Run mvn clean verify.
+5. Run mvn spring-boot:run.
+6. Check http://localhost:8080/actuator/health.
 
-Local Basic Auth defaults are `developer / change-me`; change them before sharing. For production use, configure JWT mode and a trusted OIDC issuer.
+Local Basic Auth defaults are developer / change-me; change them before sharing. For production use, configure JWT mode and a trusted OIDC issuer.
 
 ## Governance
 
-Configure `APP_REQUESTS_PER_MINUTE` (default 20) and `APP_DAILY_TOKEN_BUDGET` (default 100000). The token counter uses a documented character-based estimate, not exact provider billing tokens. Usage endpoints:
+Configure APP_REQUESTS_PER_MINUTE (default 20) and APP_DAILY_TOKEN_BUDGET (default 100000). The token counter uses a documented character-based estimate, not exact provider billing tokens. Usage endpoints:
 
-- `GET /api/v1/usage/me` — current principal's usage.
-- `GET /api/v1/admin/usage/top?limit=20` — ADMIN-only daily usage leaderboard.
+- GET /api/v1/usage/me — current principal's usage.
+- GET /api/v1/admin/usage/top?limit=20 — ADMIN-only daily usage leaderboard.
 
-Rate limiting is process-local and resets on restart. Multi-replica production deployments must use a shared gateway or Redis-backed limiter. Audit events store metadata only, never prompts or model output. See [docs/USAGE-GOVERNANCE.md](docs/USAGE-GOVERNANCE.md).
+Rate limiting is process-local and resets on restart. Multi-replica production deployments must use a shared gateway or Redis-backed limiter. Audit events store metadata only, never prompts or model output. See docs/USAGE-GOVERNANCE.md.
 
 ## Security documentation
 
-See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md), [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
+See docs/AUTHENTICATION-RBAC.md, docs/TENANT-ISOLATION.md, docs/OPERATIONS.md, docs/THREAT-MODEL.md and docs/RELEASE-CHECKLIST.md.
 
+## Feedback, privacy and retention
 
-## Feedback and quality signals
+See docs/FEEDBACK-AND-QUALITY.md, docs/DATA-PORTABILITY.md, docs/RETENTION-GOVERNANCE.md and docs/LEGAL-HOLD-GOVERNANCE.md.
 
-The API supports owner-scoped ratings on assistant messages. See [docs/FEEDBACK-AND-QUALITY.md](docs/FEEDBACK-AND-QUALITY.md) and import `postman/feedback-api.postman_collection.json` for examples. Feedback is subjective and must not be treated as a factuality label.
+## Knowledge source governance
 
+New text and PDF uploads are staged for review and are not searchable until an ADMIN reviewer approves them. Self-approval is blocked, decisions require a reason, and publication failures remain retryable. See docs/KNOWLEDGE-GOVERNANCE.md and import postman/knowledge-governance.postman_collection.json.
 
-## Retention governance
+## Research and implementation status
 
-Conversation retention defaults to 180 days and can be configured with
-`APP_CONVERSATION_RETENTION_DAYS` (30–3650). Configure a separate admin account
-using `APP_ADMIN_USERNAME` and `APP_ADMIN_PASSWORD` to access the admin-only
-preview and explicit purge endpoints. See [docs/RETENTION-GOVERNANCE.md](docs/RETENTION-GOVERNANCE.md).
-
-
-## Legal-hold protected retention
-
-Administrators can place, inspect and release conversation legal holds. Expired conversations with an active hold are excluded from both retention preview eligibility and purge. Hold placement and release require a reason/reference and are recorded in metadata-only audit events. See [docs/LEGAL-HOLD-GOVERNANCE.md](docs/LEGAL-HOLD-GOVERNANCE.md) and import [postman/legal-hold-governance.postman_collection.json](postman/legal-hold-governance.postman_collection.json).
+This increment follows OWASP RAG security guidance for provenance, integrity, approval and retrieval access boundaries, and Spring AI metadata filtering. It is an educational reference implementation, not a certified production service. See docs/KNOWLEDGE-GOVERNANCE.md for sources, trade-offs and known gaps.

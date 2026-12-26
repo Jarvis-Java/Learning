@@ -8,8 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 public class DocumentService {
@@ -22,38 +22,35 @@ public class DocumentService {
         this.maxBytes = maxBytes;
     }
 
-    public int ingestText(String owner, String source, String text) {
-        if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Document text must not be blank");
-        }
-        return knowledgeService.ingest(owner, source, text, Map.of("contentType", "text/plain"));
-    }
-
-    public int ingestPdf(String owner, MultipartFile file) throws IOException {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("PDF file is empty");
-        }
-        if (file.getSize() > maxBytes) {
-            throw new IllegalArgumentException("PDF exceeds upload size limit");
-        }
-
+    /** Extracts PDF text for a reviewable submission; extraction does not publish embeddings. */
+    public ExtractedPdf extractPdf(MultipartFile file) throws IOException {
+        if (file == null || file.isEmpty()) throw new IllegalArgumentException("PDF file is empty");
+        if (file.getSize() > maxBytes) throw new IllegalArgumentException("PDF exceeds upload size limit");
         String originalName = file.getOriginalFilename();
         String name = originalName == null ? "uploaded.pdf" : originalName;
-        // Never use a client filename as a filesystem path. It is metadata only.
         if (!name.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
             throw new IllegalArgumentException("Only PDF files are supported");
         }
-
         try (PDDocument pdf = Loader.loadPDF(file.getBytes())) {
-            if (pdf.isEncrypted()) {
-                throw new IllegalArgumentException("Encrypted PDFs are not supported");
-            }
+            if (pdf.isEncrypted()) throw new IllegalArgumentException("Encrypted PDFs are not supported");
             String text = new PDFTextStripper().getText(pdf);
-            if (text.isBlank()) {
-                throw new IllegalArgumentException("No extractable text found in PDF");
-            }
-            return knowledgeService.ingest(owner, name, text,
-                    Map.of("contentType", "application/pdf", "pages", pdf.getNumberOfPages()));
+            if (text.isBlank()) throw new IllegalArgumentException("No extractable text found in PDF");
+            return new ExtractedPdf(name, text, pdf.getNumberOfPages());
         }
     }
+
+    /** Trusted internal helper for controlled seed/re-index jobs; public uploads use review workflow. */
+    public int ingestText(String owner, String source, String text) {
+        if (text == null || text.isBlank()) throw new IllegalArgumentException("Document text must not be blank");
+        return knowledgeService.ingest(owner, source, text, Map.of("contentType", "text/plain"));
+    }
+
+    /** Trusted internal helper for controlled seed/re-index jobs; public uploads use review workflow. */
+    public int ingestPdf(String owner, MultipartFile file) throws IOException {
+        ExtractedPdf extracted = extractPdf(file);
+        return knowledgeService.ingest(owner, extracted.source(), extracted.text(),
+                Map.of("contentType", "application/pdf", "pages", extracted.pages()));
+    }
+
+    public record ExtractedPdf(String source, String text, int pages) { }
 }
