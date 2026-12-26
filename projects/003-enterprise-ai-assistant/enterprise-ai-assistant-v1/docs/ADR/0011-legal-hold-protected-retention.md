@@ -17,3 +17,9 @@ Add a dedicated legal-hold history table, one active hold per conversation, ADMI
 
 ## Consequences
 Purge now protects active holds at the database boundary. Administrators gain auditable hold placement and release. This remains a technical control, not legal advice or a compliance attestation.
+
+## References
+- PostgreSQL transaction isolation: https://www.postgresql.org/docs/current/transaction-iso.html
+- OWASP ASVS 5.0: https://asvs.owasp.org/
+- OWASP API Security: https://owasp.org/www-project-api-security/
+- NIST SSDF: https://csrc.nist.gov/pubs/sp/800/218/final

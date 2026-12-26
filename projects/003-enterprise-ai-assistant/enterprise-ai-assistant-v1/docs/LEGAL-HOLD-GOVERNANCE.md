@@ -26,3 +26,13 @@ The database transaction records the hold mutation and metadata-only audit event
 
 ## Verification limitations
 Unit tests cover controller delegation and DTO behavior. PostgreSQL concurrency, schema initialization, retention purge under concurrent hold placement, and full Spring Security integration must be verified in CI with PostgreSQL/Testcontainers before production use.
+
+## Standards and implementation references
+- [OWASP ASVS 5.0](https://asvs.owasp.org/) — authorization, auditability and secure administrative operations.
+- [OWASP API Security Top 10](https://owasp.org/www-project-api-security/) — function-level authorization and input validation.
+- [NIST SSDF SP 800-218](https://csrc.nist.gov/pubs/sp/800/218/final) — secure development and verification practices.
+- [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html) — SERIALIZABLE behavior and serialization failures.
+- [Spring transaction management](https://docs.spring.io/spring-framework/reference/data-access/transaction.html) — transaction boundaries and isolation configuration.
+
+## Failure behavior
+Placement, release and purge use SERIALIZABLE transactions. A PostgreSQL serialization failure is intentionally surfaced as a failed operation rather than retried blindly; callers may safely retry after refreshing the hold and retention preview. Validate this behavior using concurrent PostgreSQL integration tests before release.

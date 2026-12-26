@@ -21,7 +21,7 @@ public class LegalHoldService {
         this.audit = audit;
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public LegalHoldView place(String conversationId, String reason, String legalReference, String actor) {
         List<String> conversation = jdbc.query("""
                 SELECT id FROM conversations WHERE id = ? FOR UPDATE
@@ -50,7 +50,7 @@ public class LegalHoldService {
         return created.get(0);
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public LegalHoldView release(UUID holdId, String releaseReason, String actor) {
         List<LegalHoldView> released = jdbc.query("""
                 UPDATE conversation_legal_holds
