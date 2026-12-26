@@ -1,6 +1,8 @@
 package com.amit.aiassistant.controller;
 
-import com.amit.aiassistant.dto.DocumentIngestResponse;
+import com.amit.aiassistant.knowledge.KnowledgeDocumentView;
+import com.amit.aiassistant.knowledge.KnowledgeGovernanceService;
+import com.amit.aiassistant.knowledge.KnowledgeSubmissionRequest;
 import com.amit.aiassistant.service.DocumentService;
 import com.amit.aiassistant.service.KnowledgeService;
 import jakarta.validation.Valid;
@@ -20,24 +22,26 @@ import java.util.Map;
 public class KnowledgeController {
     private final DocumentService documents;
     private final KnowledgeService knowledge;
+    private final KnowledgeGovernanceService governance;
 
-    public KnowledgeController(DocumentService documents, KnowledgeService knowledge) {
+    public KnowledgeController(DocumentService documents, KnowledgeService knowledge,
+                               KnowledgeGovernanceService governance) {
         this.documents = documents;
         this.knowledge = knowledge;
+        this.governance = governance;
     }
 
     @PostMapping("/text")
-    public DocumentIngestResponse ingestText(@Valid @RequestBody TextIngestRequest request,
-                                              Authentication authentication) {
-        int count = documents.ingestText(authentication.getName(), request.source(), request.text());
-        return new DocumentIngestResponse(request.source(), count, "INGESTED");
+    public KnowledgeDocumentView ingestText(@Valid @RequestBody KnowledgeSubmissionRequest request,
+                                             Authentication authentication) {
+        return governance.submit(authentication.getName(), request.source(), request.text(), "text/plain");
     }
 
     @PostMapping(value = "/pdf", consumes = "multipart/form-data")
-    public DocumentIngestResponse ingestPdf(@RequestPart("file") MultipartFile file,
-                                             Authentication authentication) throws IOException {
-        int count = documents.ingestPdf(authentication.getName(), file);
-        return new DocumentIngestResponse(file.getOriginalFilename(), count, "INGESTED");
+    public KnowledgeDocumentView ingestPdf(@RequestPart("file") MultipartFile file,
+                                            Authentication authentication) throws IOException {
+        DocumentService.ExtractedPdf extracted = documents.extractPdf(file);
+        return governance.submit(authentication.getName(), extracted.source(), extracted.text(), "application/pdf");
     }
 
     @GetMapping("/search")
@@ -47,10 +51,6 @@ public class KnowledgeController {
         List<Document> matches = knowledge.search(authentication.getName(), query, topK);
         return matches.stream().map(d -> new SearchResult(d.getText(), d.getMetadata())).toList();
     }
-
-    public record TextIngestRequest(
-            @NotBlank @Size(max = 200) String source,
-            @NotBlank @Size(max = 200000) String text) { }
 
     public record SearchResult(String content, Map<String, Object> metadata) { }
 }

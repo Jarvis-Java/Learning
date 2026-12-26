@@ -16,17 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Tenant-scoped document ingestion and retrieval.
- *
- * A one-way SHA-256 key is stored instead of a username. Retrieval always
- * applies a vector-store metadata filter, so a caller cannot retrieve another
- * authenticated user's chunks by changing the query text.
- */
+/** Tenant-scoped vector ingestion and retrieval. User uploads are staged through governance. */
 @Service
 public class KnowledgeService {
     private static final String TENANT_METADATA_KEY = "tenantKey";
-
     private final VectorStore vectorStore;
     private final TextChunker chunker;
     private final int chunkSize;
@@ -44,70 +37,75 @@ public class KnowledgeService {
         this.overlap = overlap;
     }
 
+    /** Compatibility entry point for trusted internal seed/re-index operations. */
     public int ingest(String owner, String source, String text, Map<String, Object> extraMetadata) {
+        return ingestApproved(owner, source, text,
+                String.valueOf(extraMetadata.getOrDefault("contentType", "text/plain")),
+                sha256(text), UUID.randomUUID().toString(), extraMetadata);
+    }
+
+    public int ingestApproved(String owner, String source, String text, String contentType,
+                              String contentSha256, String documentId) {
+        return ingestApproved(owner, source, text, contentType, contentSha256, documentId, Map.of());
+    }
+
+    private int ingestApproved(String owner, String source, String text, String contentType,
+                               String contentSha256, String documentId, Map<String, Object> extraMetadata) {
         requireOwner(owner);
-        if (source == null || source.isBlank()) {
-            throw new IllegalArgumentException("Document source must not be blank");
-        }
-        if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Document text must not be blank");
-        }
-
+        if (source == null || source.isBlank()) throw new IllegalArgumentException("Document source must not be blank");
+        if (text == null || text.isBlank()) throw new IllegalArgumentException("Document text must not be blank");
         List<String> chunks = chunker.chunk(text, chunkSize, overlap);
-        if (chunks.isEmpty()) {
-            return 0;
-        }
+        if (chunks.isEmpty()) return 0;
 
-        String tenantKey = tenantKey(owner);
-        String documentId = UUID.randomUUID().toString();
         List<Document> documents = new ArrayList<>(chunks.size());
-
         for (int index = 0; index < chunks.size(); index++) {
             Map<String, Object> metadata = new HashMap<>(extraMetadata);
             metadata.put("source", source);
             metadata.put("chunk", index);
             metadata.put("documentId", documentId);
-            metadata.put(TENANT_METADATA_KEY, tenantKey);
+            metadata.put("contentType", contentType);
+            metadata.put("contentSha256", contentSha256);
+            metadata.put("publicationState", "PUBLISHED");
+            metadata.put(TENANT_METADATA_KEY, tenantKey(owner));
             documents.add(new Document(chunks.get(index), metadata));
         }
 
+        // Retry replaces this document's previous chunks instead of duplicating them.
+        vectorStore.delete("documentId == '" + documentId + "'");
         vectorStore.add(documents);
         return documents.size();
     }
 
     public List<Document> search(String owner, String query, int topK) {
         requireOwner(owner);
-        if (query == null || query.isBlank()) {
-            throw new IllegalArgumentException("Search query must not be blank");
-        }
-        if (topK < 1 || topK > 20) {
-            throw new IllegalArgumentException("topK must be between 1 and 20");
-        }
-
-        // tenantKey is a fixed-length hexadecimal digest, so it cannot inject
-        // operators or literals into the Spring AI filter expression.
-        String filter = TENANT_METADATA_KEY + " == '" + tenantKey(owner) + "'";
+        if (query == null || query.isBlank()) throw new IllegalArgumentException("Search query must not be blank");
+        if (topK < 1 || topK > 20) throw new IllegalArgumentException("topK must be between 1 and 20");
+        String filter = TENANT_METADATA_KEY + " == '" + tenantKey(owner)
+                + "' && (publicationState == 'PUBLISHED' || publicationState is null)";
         return vectorStore.similaritySearch(SearchRequest.builder()
-                .query(query)
-                .topK(topK)
-                .filterExpression(filter)
-                .build());
+                .query(query).topK(topK).filterExpression(filter).build());
     }
 
     static String tenantKey(String owner) {
         requireOwner(owner);
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(owner.strip().getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(owner.strip().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        }
+    }
+
+    private static String sha256(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
     }
 
     private static void requireOwner(String owner) {
-        if (owner == null || owner.isBlank()) {
-            throw new IllegalArgumentException("Authenticated owner is required");
-        }
+        if (owner == null || owner.isBlank()) throw new IllegalArgumentException("Authenticated owner is required");
     }
 }

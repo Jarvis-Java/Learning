@@ -13,6 +13,9 @@ A learning-oriented enterprise AI assistant built with Java 25, Spring Boot 4.2.
 - Metadata-only audit events with correlation IDs.
 - Per-user usage endpoint and ADMIN usage leaderboard.
 - ProblemDetail API errors, Actuator, Micrometer, Docker Compose and JDK 25 CI.
+- Owner-scoped feedback ratings and quality summaries.
+- Conversation export, retention governance and legal-hold protection.
+- Knowledge document provenance, maker-checker approval, rejection, publication and retryable vector indexing.
 
 ## Requirements and setup
 
@@ -38,22 +41,20 @@ Rate limiting is process-local and resets on restart. Multi-replica production d
 
 ## Security documentation
 
-See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md), [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
-
+See [docs/AUTHENTICATION-RBAC.md](docs/AUTHENTICATION-RBAC.md), [docs/TENANT-ISOLATION.md](docs/TENANT-ISOLATION.md), [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) and [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md).
 
 ## Feedback and quality signals
 
 The API supports owner-scoped ratings on assistant messages. See [docs/FEEDBACK-AND-QUALITY.md](docs/FEEDBACK-AND-QUALITY.md) and import `postman/feedback-api.postman_collection.json` for examples. Feedback is subjective and must not be treated as a factuality label.
 
+## Privacy, export and retention
 
-## Retention governance
+Conversation export, configurable retention, and legal-hold protection are documented in [docs/DATA-PORTABILITY.md](docs/DATA-PORTABILITY.md), [docs/RETENTION-GOVERNANCE.md](docs/RETENTION-GOVERNANCE.md) and [docs/LEGAL-HOLD-GOVERNANCE.md](docs/LEGAL-HOLD-GOVERNANCE.md).
 
-Conversation retention defaults to 180 days and can be configured with
-`APP_CONVERSATION_RETENTION_DAYS` (30–3650). Configure a separate admin account
-using `APP_ADMIN_USERNAME` and `APP_ADMIN_PASSWORD` to access the admin-only
-preview and explicit purge endpoints. See [docs/RETENTION-GOVERNANCE.md](docs/RETENTION-GOVERNANCE.md).
+## Knowledge source governance
 
+New text and PDF uploads are staged for review and are not searchable until an ADMIN reviewer approves them. Self-approval is blocked, decisions require a reason, and publication failures remain retryable. See [docs/KNOWLEDGE-GOVERNANCE.md](docs/KNOWLEDGE-GOVERNANCE.md) and import [postman/knowledge-governance.postman_collection.json](postman/knowledge-governance.postman_collection.json).
 
-## Legal-hold protected retention
+## Research and implementation status
 
-Administrators can place, inspect and release conversation legal holds. Expired conversations with an active hold are excluded from both retention preview eligibility and purge. Hold placement and release require a reason/reference and are recorded in metadata-only audit events. See [docs/LEGAL-HOLD-GOVERNANCE.md](docs/LEGAL-HOLD-GOVERNANCE.md) and import [postman/legal-hold-governance.postman_collection.json](postman/legal-hold-governance.postman_collection.json).
+This increment follows OWASP RAG security guidance for provenance, integrity, approval and retrieval access boundaries, and Spring AI metadata filtering. It is an educational reference implementation, not a certified production service. See [docs/KNOWLEDGE-GOVERNANCE.md](docs/KNOWLEDGE-GOVERNANCE.md) for sources, trade-offs and known gaps.
