@@ -5,7 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
-import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.ZoneOffset;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -36,7 +37,8 @@ public class FeedbackAnalyticsService {
             return new FeedbackAnalyticsDay(rs.getDate("day").toLocalDate(), responses,
                     rs.getDouble("average_rating"), positive,
                     rs.getLong("negative_responses"), responses == 0 ? 0 : (double) positive / responses);
-        }, Date.valueOf(from), Date.valueOf(to.plusDays(1)));
+        }, Timestamp.from(from.atStartOfDay(ZoneOffset.UTC).toInstant()),
+                Timestamp.from(to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant()));
     }
 
     static void validateRange(LocalDate from, LocalDate to) {
