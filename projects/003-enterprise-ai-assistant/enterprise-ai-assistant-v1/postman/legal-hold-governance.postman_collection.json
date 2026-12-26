@@ -1,0 +1,46 @@
+{
+  "info": {
+    "name": "Enterprise AI Assistant - Legal Hold Governance",
+    "description": "ADMIN-only hold placement, listing and release. Uses synthetic conversation IDs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List active legal holds",
+      "request": {
+        "method": "GET",
+        "header": [{"key":"Authorization","value":"Basic {{admin_basic}}"}],
+        "url": "{{base_url}}/api/v1/admin/privacy/legal-holds?limit=100"
+      }
+    },
+    {
+      "name": "Place legal hold",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key":"Authorization","value":"Basic {{admin_basic}}"},
+          {"key":"Content-Type","value":"application/json"}
+        ],
+        "body":{"mode":"raw","raw":"{\"conversationId\":\"synthetic-conversation-001\",\"reason\":\"Regulatory inquiry\",\"legalReference\":\"CASE-2026-001\"}"},
+        "url":"{{base_url}}/api/v1/admin/privacy/legal-holds"
+      }
+    },
+    {
+      "name": "Release legal hold",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key":"Authorization","value":"Basic {{admin_basic}}"},
+          {"key":"Content-Type","value":"application/json"}
+        ],
+        "body":{"mode":"raw","raw":"{\"releaseReason\":\"Matter closed after authorized review\"}"},
+        "url":"{{base_url}}/api/v1/admin/privacy/legal-holds/{{hold_id}}/release"
+      }
+    }
+  ],
+  "variable":[
+    {"key":"base_url","value":"http://localhost:8080"},
+    {"key":"admin_basic","value":""},
+    {"key":"hold_id","value":""}
+  ]
+}

@@ -6,5 +6,6 @@ public record RetentionPurgeResult(
         OffsetDateTime executedAt,
         int retentionDays,
         long conversationsDeleted,
-        long messagesDeleted) {
+        long messagesDeleted,
+        long activeLegalHolds) {
 }

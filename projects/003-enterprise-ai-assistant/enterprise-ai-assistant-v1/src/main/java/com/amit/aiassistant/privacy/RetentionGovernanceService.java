@@ -27,33 +27,67 @@ public class RetentionGovernanceService {
 
     public RetentionPreview preview() {
         OffsetDateTime cutoff = cutoff();
-        long conversations = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM conversations WHERE updated_at < ?
-                """, Long.class, cutoff);
-        long messages = jdbc.queryForObject("""
+        long conversations = count("""
+                SELECT COUNT(*) FROM conversations c
+                 WHERE c.updated_at < ?
+                   AND NOT EXISTS (
+                       SELECT 1 FROM conversation_legal_holds h
+                        WHERE h.conversation_id = c.id AND h.released_at IS NULL
+                   )
+                """, cutoff);
+        long messages = count("""
                 SELECT COUNT(*) FROM chat_messages m
                 JOIN conversations c ON c.id = m.conversation_id
                 WHERE c.updated_at < ?
-                """, Long.class, cutoff);
-        return new RetentionPreview(retentionDays, cutoff, conversations, messages);
+                  AND NOT EXISTS (
+                      SELECT 1 FROM conversation_legal_holds h
+                       WHERE h.conversation_id = c.id AND h.released_at IS NULL
+                  )
+                """, cutoff);
+        long held = count("""
+                SELECT COUNT(*) FROM conversations c
+                 WHERE c.updated_at < ?
+                   AND EXISTS (
+                       SELECT 1 FROM conversation_legal_holds h
+                        WHERE h.conversation_id = c.id AND h.released_at IS NULL
+                   )
+                """, cutoff);
+        return new RetentionPreview(retentionDays, cutoff, conversations, messages, held);
     }
 
     @Transactional
     public RetentionPurgeResult purge(String administrator) {
         OffsetDateTime cutoff = cutoff();
-        long messages = jdbc.queryForObject("""
+        long messages = count("""
                 SELECT COUNT(*) FROM chat_messages m
                 JOIN conversations c ON c.id = m.conversation_id
                 WHERE c.updated_at < ?
-                """, Long.class, cutoff);
-        long conversations = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM conversations WHERE updated_at < ?
-                """, Long.class, cutoff);
-        jdbc.update("DELETE FROM conversations WHERE updated_at < ?", cutoff);
+                  AND NOT EXISTS (
+                      SELECT 1 FROM conversation_legal_holds h
+                       WHERE h.conversation_id = c.id AND h.released_at IS NULL
+                  )
+                """, cutoff);
+        long conversations = jdbc.update("""
+                DELETE FROM conversations c
+                 WHERE c.updated_at < ?
+                   AND NOT EXISTS (
+                       SELECT 1 FROM conversation_legal_holds h
+                        WHERE h.conversation_id = c.id AND h.released_at IS NULL
+                   )
+                """, cutoff);
         audit.record(administrator, "RETENTION_PURGE", "CONVERSATION", "expired",
                 "SUCCESS", null);
+        long held = count("""
+                SELECT COUNT(*) FROM conversation_legal_holds
+                 WHERE released_at IS NULL
+                """);
         return new RetentionPurgeResult(OffsetDateTime.now(ZoneOffset.UTC),
-                retentionDays, conversations, messages);
+                retentionDays, conversations, messages, held);
+    }
+
+    private long count(String sql, Object... args) {
+        Long value = jdbc.queryForObject(sql, Long.class, args);
+        return value == null ? 0L : value;
     }
 
     private OffsetDateTime cutoff() {
