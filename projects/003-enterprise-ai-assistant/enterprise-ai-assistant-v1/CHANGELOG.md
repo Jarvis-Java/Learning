@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 - 2026-12-27
+
+- Added an atomic PostgreSQL-backed per-administrator daily query budget for sensitive feedback analytics.
+- Limited daily analytics reads to 20 per authenticated administrator per UTC day; exhausted budgets return HTTP 429 before aggregate SQL executes.
+- Added budget service/controller tests, migration and ADR 0015.
+
 ## 1.1.1 - 2026-12-27
 
 - Suppressed daily feedback analytics buckets with fewer than five ratings using PostgreSQL HAVING.
