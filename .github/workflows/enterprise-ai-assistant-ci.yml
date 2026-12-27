@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "projects/003-enterprise-ai-assistant/enterprise-ai-assistant-v1/**"
+      - "projects/004-archflow/**"
       - ".github/workflows/enterprise-ai-assistant-ci.yml"
   pull_request:
     paths:
       - "projects/003-enterprise-ai-assistant/enterprise-ai-assistant-v1/**"
+      - "projects/004-archflow/**"
       - ".github/workflows/enterprise-ai-assistant-ci.yml"
 
 permissions:
@@ -49,3 +51,34 @@ jobs:
           APP_USERNAME: ci-user
           APP_PASSWORD: ci-password
           OPENAI_API_KEY: ""
+
+  archflow-frontend:
+    name: ARCHFLOW frontend TypeScript and Vite build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/004-archflow/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: projects/004-archflow/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  archflow-backend:
+    name: ARCHFLOW backend Maven verification
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/004-archflow/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress clean verify
