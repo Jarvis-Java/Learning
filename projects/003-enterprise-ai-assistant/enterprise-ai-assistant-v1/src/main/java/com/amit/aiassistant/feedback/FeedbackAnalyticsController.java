@@ -17,10 +17,14 @@ import java.util.regex.Pattern;
 public class FeedbackAnalyticsController {
     private static final Pattern SAFE_CORRELATION_ID = Pattern.compile("[A-Za-z0-9._:-]{1,64}");
     private final FeedbackAnalyticsService analytics;
+    private final FeedbackAnalyticsQueryBudget queryBudget;
     private final AuditService audit;
 
-    public FeedbackAnalyticsController(FeedbackAnalyticsService analytics, AuditService audit) {
+    public FeedbackAnalyticsController(FeedbackAnalyticsService analytics,
+                                       FeedbackAnalyticsQueryBudget queryBudget,
+                                       AuditService audit) {
         this.analytics = analytics;
+        this.queryBudget = queryBudget;
         this.audit = audit;
     }
 
@@ -30,6 +34,7 @@ public class FeedbackAnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             Authentication authentication,
             HttpServletRequest request) {
+        queryBudget.consume(authentication.getName());
         List<FeedbackAnalyticsDay> result = analytics.daily(from, to);
         String correlationId = safeCorrelationId(request.getHeader("X-Correlation-ID"));
         audit.record(authentication.getName(), "FEEDBACK_ANALYTICS_READ", "FEEDBACK_ANALYTICS",
