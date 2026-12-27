@@ -166,3 +166,33 @@ archflow/
 ## Production notes
 
 The Compose credentials are local-development defaults only. Before deploying publicly, configure managed database credentials, HTTPS, strict CORS, authentication/authorization, rate limiting, secrets management, backups and monitoring. The current API is a learning-project foundation, not an authenticated multi-user production service yet.
+
+
+## Version 2 — DSA & System Design Academy
+
+Version 2 adds an interactive Academy to the existing visual lab. The Academy currently includes 18 guided scenarios across two tracks:
+
+- **DSA:** two pointers, sliding window, prefix sums, hash maps, linked-list cycle detection, monotonic stacks, tree traversal, BST invariants, graph BFS, Dijkstra and dynamic programming.
+- **System design:** cache-aside, load balancing, Kafka partition/consumer flow, primary-replica replication, circuit breakers, database sharding, token-bucket rate limiting and eventual consistency.
+
+Each scenario includes a mental model, step-by-step trace, Java/pseudocode example, complexity or trade-off notes, and a multiple-choice knowledge check with an explanation. Search and track filters make the scenario library navigable. The Academy's animated concept map is a teaching visual; it is not a live distributed-system simulator.
+
+### Version 2 local verification
+
+From `projects/004-archflow`:
+
+```powershell
+cd frontend
+npm install
+npm run build
+```
+
+Then rebuild the Docker frontend from the project root:
+
+```powershell
+docker compose up -d --build frontend
+```
+
+Open `http://127.0.0.1:5173` (use the IPv4 loopback address if the browser's localhost resolution is problematic).
+
+**Scope note:** this release expands the learning UI and curated content. It does not yet provide user accounts, persistent learner progress, an authoring CMS, executable code sandboxes, or AI tutoring. Those require separate backend/security work and are not claimed as implemented.
