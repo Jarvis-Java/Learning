@@ -1,29 +1,168 @@
 # ARCHFLOW
 
-**Systems in motion** — an interactive system-design learning platform.
+**Systems in motion.** An interactive system-design learning platform built with Java 25, Spring Boot, PostgreSQL, React, TypeScript and GSAP.
 
-## Project decisions
-- Java 25
-- Spring Boot backend
-- React + TypeScript + Vite frontend
-- GSAP-powered motion and interactive architecture diagrams
-- PostgreSQL + Flyway
-- Dark visual identity
-- AI tutor planned for Phase 2
+This first implementation is a runnable vertical slice: a dark editorial landing page, an API-backed lesson catalogue, a database-seeded API Gateway lesson, and a reusable animated request-flow player with play/pause, replay, step navigation and playback speed.
 
-## Local setup
-The initial IntelliJ-ready source archive is available in the ChatGPT conversation as **ARCHFLOW-IntelliJ-Project.zip**. Extract the archive and open the project folder in IntelliJ IDEA.
+## Technology
 
-From the extracted project root:
+- Java 25, Spring Boot 3.5.7, Spring Web, Spring Data JPA, Hibernate
+- PostgreSQL 17, Flyway migrations, JSONB scene definitions
+- React 19, TypeScript, Vite, GSAP, Lucide icons
+- Docker Compose, multi-stage Dockerfiles
+- Spring Boot Actuator and a basic MVC test
+
+AI is intentionally deferred to Phase 2. Authentication, authoring/admin workflows, progress tracking, assessment, and the remaining simulation catalogue are in the backlog; they are not represented as completed features in this initial slice.
+
+## Quick start — Docker (recommended)
+
+Requirements: Docker Desktop / Docker Engine with Compose v2.
 
 ```bash
 docker compose up --build
 ```
 
-Frontend: http://localhost:5173  
-Backend health: http://localhost:8080/api/v1/health
+Open:
 
-Refer to the project README in the source archive for prerequisites, environment variables, API details and troubleshooting.
+- Frontend: http://localhost:5173
+- API health: http://localhost:8080/api/v1/health
+- Lessons: http://localhost:8080/api/v1/lessons
+- First lesson: http://localhost:8080/api/v1/lessons/api-gateway-request-flow
 
-## Delivery status
-This repository entry records the project and its setup information. The complete source archive has not yet been expanded into individual tracked source files in this repository.
+Stop containers:
+
+```bash
+docker compose down
+```
+
+Remove the local database volume as well (destructive — removes local data):
+
+```bash
+docker compose down -v
+```
+
+## Run locally from IntelliJ IDEA
+
+Requirements:
+
+- IntelliJ IDEA (Java support enabled)
+- JDK 25
+- Maven 3.9+
+- Node.js 22+ and npm
+- Docker (for PostgreSQL)
+
+1. Extract the project ZIP to a folder, for example `C:\work\archflow`.
+2. Open the root `archflow` folder in IntelliJ IDEA.
+3. Import the root `pom.xml` as a Maven project. Set Project SDK and Maven runner JRE to JDK 25.
+4. Start only PostgreSQL:
+
+   ```bash
+   docker compose up -d postgres
+   ```
+
+5. In IntelliJ, run `com.archflow.ArchflowApplication` from `backend/src/main/java`.
+6. In the IntelliJ terminal, run the frontend:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+7. Open http://localhost:5173.
+
+The backend reads its local PostgreSQL connection from `backend/src/main/resources/application.yml`. The defaults match the Compose database. Override them with environment variables when needed.
+
+## Build and test
+
+Backend:
+
+```bash
+cd backend
+mvn clean verify
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm test
+```
+
+## API contract
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/health` | Basic application health |
+| GET | `/api/v1/lessons` | List lesson summaries |
+| GET | `/api/v1/lessons/{slug}` | Fetch lesson and scene configuration |
+
+Scene definitions are stored as PostgreSQL JSONB and returned to the frontend. Playback is client-side; no network call is made for animation frames.
+
+## Repository map
+
+```text
+archflow/
+├── backend/       Spring Boot API, JPA model, Flyway migration, test
+├── frontend/      React app, GSAP animation player, styles
+├── docs/          Product and engineering documentation
+├── infrastructure/Deployment notes and future IaC
+├── docker-compose.yml
+└── README.md
+```
+
+## Backlog and delivery plan
+
+### Milestone 0 — Foundation (implemented in this slice)
+- [x] Multi-module repository layout
+- [x] Java 25 / Spring Boot backend baseline
+- [x] PostgreSQL and Flyway schema/seed migration
+- [x] Lesson list and lesson detail APIs
+- [x] Dark responsive landing page
+- [x] Reusable event-driven animation player
+- [x] Play, pause, replay, step navigation and speed control
+- [x] Dockerfiles and Compose stack
+- [x] Health endpoint and starter test
+
+### Milestone 1 — Animation platform
+- [ ] Define and validate a versioned scene JSON schema
+- [ ] Add node registry, edge types, labels and animation presets
+- [ ] Fix timeline seeking and deterministic replay for arbitrary step selection
+- [ ] Add reduced-motion and keyboard-accessible controls
+- [ ] Add unit tests for event sequencing and invalid scene handling
+- [ ] Add Redis-ready cache abstraction only when lesson traffic justifies it
+
+### Milestone 2 — Learning experience
+- [ ] Learning paths, courses, lesson navigation and search
+- [ ] User registration, secure login and role-based access
+- [ ] User progress, bookmarks and resume position
+- [ ] Admin lesson authoring and publishing workflow
+- [ ] Add simulations: cache hit/miss, load balancing, Kafka, replication and circuit breaker
+
+### Milestone 3 — Learning assessment
+- [ ] Quiz and scenario data model
+- [ ] Assessment APIs and scoring
+- [ ] Topic-level progress and learning analytics
+- [ ] Java code panels and runnable example repository links
+
+### Milestone 4 — AI (Phase 2)
+- [ ] Spring AI tutor with curated lesson context
+- [ ] RAG ingestion and retrieval evaluation
+- [ ] Explain current animation event in context
+- [ ] Architecture trade-off and interview question generation
+- [ ] Rate limits, cost controls, prompt-injection protections and telemetry
+
+### Milestone 5 — Production readiness
+- [ ] JWT/session security design and threat model
+- [ ] OpenAPI specification and contract tests
+- [ ] Testcontainers integration tests and Playwright E2E tests
+- [ ] Structured logs, tracing, metrics and alerting
+- [ ] CI pipeline, image scanning and SBOM
+- [ ] Terraform for GCP Cloud Run, Cloud SQL, Artifact Registry and Secret Manager
+- [ ] Production secrets, backups, migrations and deployment runbook
+
+## Production notes
+
+The Compose credentials are local-development defaults only. Before deploying publicly, configure managed database credentials, HTTPS, strict CORS, authentication/authorization, rate limiting, secrets management, backups and monitoring. The current API is a learning-project foundation, not an authenticated multi-user production service yet.
