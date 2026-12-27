@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "projects/003-enterprise-ai-assistant/enterprise-ai-assistant-v1/**"
+      - "projects/004-archflow/**"
       - ".github/workflows/enterprise-ai-assistant-ci.yml"
 
 permissions:
