@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-12-27
+
+- Suppressed daily feedback analytics buckets with fewer than five ratings using PostgreSQL HAVING.
+- Added metadata-only audit events for successful administrator analytics reads.
+- Validated correlation IDs and documented residual inference risks.
+
 ## 1.1.0 - 2026-12-26
 
 - Added governance review workflow for uploaded knowledge documents.

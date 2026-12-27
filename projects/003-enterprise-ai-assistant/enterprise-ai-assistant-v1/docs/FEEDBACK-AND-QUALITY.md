@@ -33,16 +33,21 @@ GET /api/v1/feedback/summary
 
 `GET /api/v1/admin/feedback/daily?from=2026-12-01&to=2026-12-26` returns UTC daily aggregates for an inclusive range of at most 90 days. The endpoint requires ROLE_ADMIN and returns response count, average rating, positive (4–5) and negative (1–2) counts, and positive rate. Ratings of 3 are neutral and are included in the denominator.
 
-The response deliberately excludes owners, comments, conversation IDs, prompts and assistant text. The date window is validated server-side. Use this data to identify trends and trigger human review, not as a factuality label: feedback is subjective and self-selected.
+**Small-cohort suppression:** a daily row is returned only when at least five ratings contributed to that day. Smaller groups are omitted in PostgreSQL using `HAVING COUNT(*) >= 5`; the API does not reveal a suppressed count or a placeholder row. This is a baseline disclosure control, not differential privacy. Avoid overlapping-window differencing and do not use the endpoint to infer individual behavior.
+
+Successful reads create a metadata-only `FEEDBACK_ANALYTICS_READ` audit event containing the authenticated administrator, date range and a validated optional `X-Correlation-ID`. Audit events never include feedback comments, ratings, conversation identifiers, prompts or assistant text. If the audit write fails, the request fails rather than returning an unaudited result.
+
+Feedback is subjective and self-selected; use trends for human-led product review, not as factuality labels or automated employment/model-ranking decisions.
 
 ## Privacy and abuse controls
-- Feedback is bound to the authenticated owner and conversation in the SQL statement; callers cannot supply an owner.
+
+- Feedback is bound to the authenticated owner and conversation in SQL; callers cannot supply an owner.
 - Only assistant messages can be rated.
 - Feedback listing and summaries are owner-scoped.
-- Do not include raw feedback comments in metrics or audit logs.
 - Comments are untrusted user input; escape them in any future UI and never inject them into system prompts.
 - Apply retention and deletion with the associated conversation lifecycle before production.
-- For broad analytics, apply minimum-cohort suppression and access audit events before exposing small cohorts.
+- Minimum cohort size reduces direct small-group exposure but is not a formal anonymity guarantee; stronger privacy requirements may need differential privacy and query budgeting.
 
 ## Interpreting scores
-Ratings are subjective product signals, not factuality labels. Segment trends by model/version and feature only in an appropriately authorized analytics layer. Do not use small cohorts to infer individual behavior.
+
+Ratings are subjective product signals, not factuality labels. Segment trends by model/version and feature only in an appropriately authorized analytics layer.
