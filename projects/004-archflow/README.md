@@ -170,7 +170,7 @@ The Compose credentials are local-development defaults only. Before deploying pu
 
 ## Version 2 — DSA & System Design Academy
 
-Version 2 adds an interactive Academy to the existing visual lab. The Academy currently includes 18 guided scenarios across two tracks:
+Version 2 adds an interactive Academy to the existing visual lab. The Academy currently includes 19 guided scenarios across two tracks:
 
 - **DSA:** two pointers, sliding window, prefix sums, hash maps, linked-list cycle detection, monotonic stacks, tree traversal, BST invariants, graph BFS, Dijkstra and dynamic programming.
 - **System design:** cache-aside, load balancing, Kafka partition/consumer flow, primary-replica replication, circuit breakers, database sharding, token-bucket rate limiting and eventual consistency.
