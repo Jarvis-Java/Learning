@@ -33,7 +33,9 @@ GET /api/v1/feedback/summary
 
 `GET /api/v1/admin/feedback/daily?from=2026-12-01&to=2026-12-26` returns UTC daily aggregates for an inclusive range of at most 90 days. The endpoint requires ROLE_ADMIN and returns response count, average rating, positive (4–5) and negative (1–2) counts, and positive rate. Ratings of 3 are neutral and are included in the denominator.
 
-**Small-cohort suppression:** a daily row is returned only when at least five ratings contributed to that day. Smaller groups are omitted in PostgreSQL using `HAVING COUNT(*) >= 5`; the API does not reveal a suppressed count or a placeholder row. This is a baseline disclosure control, not differential privacy. Avoid overlapping-window differencing and do not use the endpoint to infer individual behavior.
+**Small-cohort suppression:** a daily row is returned only when at least five ratings contributed to that day. Smaller groups are omitted in PostgreSQL using `HAVING COUNT(*) >= 5`; the API does not reveal a suppressed count or a placeholder row. This is a baseline disclosure control, not differential privacy.
+
+**Query budget:** each authenticated administrator may execute at most 20 daily analytics requests per UTC day. PostgreSQL atomically increments the per-principal counter across application replicas. The 21st request returns HTTP 429 before analytics SQL runs. A request consumes one unit even if the analytics query subsequently fails; this prevents repeated probing and expensive retries. Budget rows contain only the principal, UTC date, count and update timestamp.
 
 Successful reads create a metadata-only `FEEDBACK_ANALYTICS_READ` audit event containing the authenticated administrator, date range and a validated optional `X-Correlation-ID`. Audit events never include feedback comments, ratings, conversation identifiers, prompts or assistant text. If the audit write fails, the request fails rather than returning an unaudited result.
 
@@ -46,7 +48,7 @@ Feedback is subjective and self-selected; use trends for human-led product revie
 - Feedback listing and summaries are owner-scoped.
 - Comments are untrusted user input; escape them in any future UI and never inject them into system prompts.
 - Apply retention and deletion with the associated conversation lifecycle before production.
-- Minimum cohort size reduces direct small-group exposure but is not a formal anonymity guarantee; stronger privacy requirements may need differential privacy and query budgeting.
+- Minimum cohort size plus a per-admin query budget reduces direct exposure and probing but is not a formal anonymity guarantee. It does not prevent collusion or inference from external information; higher-risk use cases require privacy review and potentially differential privacy.
 
 ## Interpreting scores
 
