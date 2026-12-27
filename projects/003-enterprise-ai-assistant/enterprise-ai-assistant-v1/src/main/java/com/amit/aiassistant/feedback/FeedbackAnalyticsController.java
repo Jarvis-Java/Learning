@@ -1,26 +1,43 @@
 package com.amit.aiassistant.feedback;
 
+import com.amit.aiassistant.service.AuditService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api/v1/admin/feedback")
 @PreAuthorize("hasRole('ADMIN')")
 public class FeedbackAnalyticsController {
+    private static final Pattern SAFE_CORRELATION_ID = Pattern.compile("[A-Za-z0-9._:-]{1,64}");
     private final FeedbackAnalyticsService analytics;
+    private final AuditService audit;
 
-    public FeedbackAnalyticsController(FeedbackAnalyticsService analytics) {
+    public FeedbackAnalyticsController(FeedbackAnalyticsService analytics, AuditService audit) {
         this.analytics = analytics;
+        this.audit = audit;
     }
 
     @GetMapping("/daily")
     public List<FeedbackAnalyticsDay> daily(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return analytics.daily(from, to);
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            Authentication authentication,
+            HttpServletRequest request) {
+        List<FeedbackAnalyticsDay> result = analytics.daily(from, to);
+        String correlationId = safeCorrelationId(request.getHeader("X-Correlation-ID"));
+        audit.record(authentication.getName(), "FEEDBACK_ANALYTICS_READ", "FEEDBACK_ANALYTICS",
+                from + "/" + to, "SUCCESS", correlationId);
+        return result;
+    }
+
+    static String safeCorrelationId(String value) {
+        return value != null && SAFE_CORRELATION_ID.matcher(value).matches() ? value : null;
     }
 }

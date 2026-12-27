@@ -5,35 +5,22 @@
   },
   "item": [
     {
-      "name": "Admin daily feedback analytics",
+      "name": "Admin daily feedback analytics (small cohorts suppressed)",
       "request": {
         "method": "GET",
         "header": [
-          {
-            "key": "Authorization",
-            "value": "Basic {{admin_basic}}"
-          }
+          {"key": "Authorization", "value": "Basic {{admin_basic}}"},
+          {"key": "X-Correlation-ID", "value": "{{correlation_id}}"}
         ],
         "url": "{{base_url}}/api/v1/admin/feedback/daily?from={{from}}&to={{to}}"
       }
     }
   ],
   "variable": [
-    {
-      "key": "base_url",
-      "value": "http://localhost:8080"
-    },
-    {
-      "key": "admin_basic",
-      "value": ""
-    },
-    {
-      "key": "from",
-      "value": "2026-12-01"
-    },
-    {
-      "key": "to",
-      "value": "2026-12-26"
-    }
+    {"key": "base_url", "value": "http://localhost:8080"},
+    {"key": "admin_basic", "value": ""},
+    {"key": "correlation_id", "value": "feedback-analytics-demo-001"},
+    {"key": "from", "value": "2026-12-01"},
+    {"key": "to", "value": "2026-12-26"}
   ]
 }
