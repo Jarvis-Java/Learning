@@ -28,6 +28,11 @@ public class FeedbackAnalyticsController {
         this.audit = audit;
     }
 
+    @GetMapping("/query-budget")
+    public FeedbackAnalyticsQueryBudgetStatus queryBudget(Authentication authentication) {
+        return queryBudget.status(authentication.getName());
+    }
+
     @GetMapping("/daily")
     public List<FeedbackAnalyticsDay> daily(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

@@ -7,6 +7,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 /**
@@ -29,9 +31,7 @@ public class FeedbackAnalyticsQueryBudget {
     }
 
     public void consume(String principal) {
-        if (principal == null || principal.isBlank() || principal.length() > 200) {
-            throw new IllegalArgumentException("A valid authenticated principal is required");
-        }
+        validatePrincipal(principal);
         List<Integer> updated = jdbc.query("""
                 INSERT INTO feedback_analytics_query_budget (principal, usage_day, query_count, updated_at)
                 VALUES (?, ?, 1, CURRENT_TIMESTAMP)
@@ -44,6 +44,26 @@ public class FeedbackAnalyticsQueryBudget {
         if (updated.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "Daily feedback analytics query budget exhausted");
+        }
+    }
+
+    public FeedbackAnalyticsQueryBudgetStatus status(String principal) {
+        validatePrincipal(principal);
+        LocalDate today = LocalDate.now(clock);
+        List<Integer> counts = jdbc.query("""
+                SELECT query_count
+                FROM feedback_analytics_query_budget
+                WHERE principal = ? AND usage_day = ?
+                """, (rs, row) -> rs.getInt(1), principal, today);
+        int used = counts.isEmpty() ? 0 : counts.getFirst();
+        int remaining = Math.max(0, DAILY_LIMIT - used);
+        OffsetDateTime resetsAt = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+        return new FeedbackAnalyticsQueryBudgetStatus(today, DAILY_LIMIT, used, remaining, resetsAt);
+    }
+
+    private static void validatePrincipal(String principal) {
+        if (principal == null || principal.isBlank() || principal.length() > 200) {
+            throw new IllegalArgumentException("A valid authenticated principal is required");
         }
     }
 }
