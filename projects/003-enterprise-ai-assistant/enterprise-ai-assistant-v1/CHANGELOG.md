@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3 - 2026-12-28
+
+- Added disposable PostgreSQL 17 Testcontainers integration coverage for atomic query-budget enforcement under 40 concurrent requests.
+- Verified the 20-request acceptance boundary and independent per-principal counters against real PostgreSQL.
+
 ## 1.1.2 - 2026-12-27
 
 - Added an atomic PostgreSQL-backed per-administrator daily query budget for sensitive feedback analytics.
