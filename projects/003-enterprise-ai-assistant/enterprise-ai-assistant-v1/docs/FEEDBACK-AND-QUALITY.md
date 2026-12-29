@@ -1,62 +1,36 @@
-# Assistant feedback and quality signals
+# Feedback analytics query-budget API
 
-## User API
+Administrators can inspect their own remaining daily analytics allowance without consuming a query.
 
-Submit or replace a rating for an assistant message:
+## Endpoints
 
-```http
-POST /api/v1/conversations/{conversationId}/messages/{messageId}/feedback
-Content-Type: application/json
+- `GET /api/v1/admin/feedback/query-budget` — reads only the caller's UTC-day counter.
+- `GET /api/v1/admin/feedback/daily?from=YYYY-MM-DD&to=YYYY-MM-DD` — daily aggregate rows.
+- `GET /api/v1/admin/feedback/weekly?from=YYYY-MM-DD&to=YYYY-MM-DD` — Monday-anchored UTC weekly aggregates.
+- `GET /api/v1/admin/feedback/export?from=YYYY-MM-DD&to=YYYY-MM-DD&grain=DAILY|WEEKLY` — downloads the selected aggregate as UTF-8 CSV; grain defaults to WEEKLY.
 
-{
-  "rating": 5,
-  "category": "HELPFUL",
-  "comment": "The explanation was clear."
-}
-```
+All analytics endpoints require ROLE_ADMIN. The principal is derived from Spring Security; no principal can be supplied by the caller. Each analytics read or export consumes one unit from the shared per-administrator UTC-day budget. Budget status reads do not consume a unit.
 
-The rating is an integer from 1 to 5. Categories are optional and default to GENERAL. Comments are optional and limited to 1,000 characters. The endpoint returns 204 on success and 404 when the message is not an assistant message owned by the authenticated principal. Repeating the request updates the existing rating rather than creating a duplicate.
+## CSV export contract
 
-List feedback for an owned conversation:
+The export contains only aggregate columns: `period_start`, `responses`, `average_rating`, `positive_responses`, `negative_responses`, and `positive_rate`. Decimal values use four fractional digits and a locale-independent decimal point. No feedback comments, prompts, response text, conversation identifiers or administrator identifiers are exported.
 
-```http
-GET /api/v1/conversations/{conversationId}/feedback
-```
+The same inclusive 90-day range validation and SQL-level minimum cohort of five apply to both resolutions. Small cohorts are omitted rather than represented by placeholder rows. Exports use an attachment filename, `Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`. A metadata-only audit event records the administrator, grain, date range and validated optional correlation ID; the CSV body is never audited.
 
-Get the current principal's aggregate quality signals:
+Example:
 
 ```http
-GET /api/v1/feedback/summary
+GET /api/v1/admin/feedback/export?from=2026-12-01&to=2026-12-26&grain=WEEKLY
+Accept: text/csv
+Authorization: Bearer <admin-access-token>
 ```
 
-## Administrator analytics
+## Privacy and interpretation
 
-`GET /api/v1/admin/feedback/daily?from=2026-12-01&to=2026-12-26` returns UTC daily aggregates for an inclusive range of at most 90 days. The endpoint requires ROLE_ADMIN and returns response count, average rating, positive (4–5) and negative (1–2) counts, and positive rate. Ratings of 3 are neutral and are included in the denominator.
-
-`GET /api/v1/admin/feedback/weekly?from=2026-12-01&to=2026-12-26` returns the same aggregate measures grouped into Monday-anchored UTC weeks. The requested date range remains inclusive; the first and last week may therefore be partial weeks. Week boundaries are calculated in PostgreSQL using `date_trunc('week', created_at AT TIME ZONE 'UTC')`, avoiding dependence on the database session timezone. A weekly bucket is emitted only when at least five feedback records fall inside the requested range for that week.
-
-**Small-cohort suppression:** a daily or weekly row is returned only when at least five ratings contributed to that bucket. Smaller groups are omitted in PostgreSQL using `HAVING COUNT(*) >= 5`; the API does not reveal a suppressed count or a placeholder row. This is a baseline disclosure control, not differential privacy.
-
-**Query budget:** each authenticated administrator may execute at most 20 daily analytics requests per UTC day. Both daily and weekly analytics consume one unit from the same PostgreSQL-backed per-principal budget. The 21st request returns HTTP 429 before analytics SQL runs. A request consumes one unit even if the analytics query subsequently fails; this prevents repeated probing and expensive retries. Budget rows contain only the principal, UTC date, count and update timestamp. A PostgreSQL concurrency integration suite uses Testcontainers and Maven Surefire: it starts a disposable PostgreSQL 17 container, races 40 requests for one principal and asserts exactly 20 are accepted, then verifies independent principal budgets. Run it with `mvn -B -Dtest=FeedbackAnalyticsQueryBudgetPostgresTest test` from this project directory. Docker must be available to execute this test; CI must provide a Docker-compatible Testcontainers runtime.
-
-Successful reads create metadata-only audit events containing the authenticated administrator, date range and a validated optional `X-Correlation-ID`. Audit events never include feedback comments, ratings, conversation identifiers, prompts or assistant text. If the audit write fails, the request fails rather than returning an unaudited result.
-
-Feedback is subjective and self-selected; use trends for human-led product review, not as factuality labels or automated employment/model-ranking decisions.
-
-## Privacy and abuse controls
-
-- Feedback is bound to the authenticated owner and conversation in SQL; callers cannot supply an owner.
-- Only assistant messages can be rated.
-- Feedback listing and summaries are owner-scoped.
-- Comments are untrusted user input; escape them in any future UI and never inject them into system prompts.
-- Apply retention and deletion with the associated conversation lifecycle before production.
-- Minimum cohort size plus a per-admin query budget reduces direct exposure and probing but is not a formal anonymity guarantee. It does not prevent collusion or inference from external information; higher-risk use cases require privacy review and potentially differential privacy.
-
-## Interpreting scores
-
-Ratings are subjective product signals, not factuality labels. Segment trends by model/version and feature only in an appropriately authorized analytics layer.
+Small-cohort suppression is a baseline disclosure control, not differential privacy. Feedback is subjective and self-selected; use trends for human-led product review, not as factuality labels or automated employment/model-ranking decisions.
 
 ## Research references
 
-- PostgreSQL 17, Date/Time Functions and Operators — `date_trunc` supports week truncation; calculations explicitly convert timestamps to UTC before grouping: https://www.postgresql.org/docs/17/functions-datetime.html
-- OWASP Application Security Verification Standard 5.0 — authorization, data protection and logging verification baseline: https://owasp.org/www-project-application-security-verification-standard/
+- PostgreSQL 17, Date/Time Functions and Operators: https://www.postgresql.org/docs/17/functions-datetime.html
+- OWASP Application Security Verification Standard 5.0: https://owasp.org/www-project-application-security-verification-standard/
+- OWASP API Security Top 10: https://owasp.org/API-Security/
