@@ -41,9 +41,21 @@ public class FeedbackAnalyticsController {
             HttpServletRequest request) {
         queryBudget.consume(authentication.getName());
         List<FeedbackAnalyticsDay> result = analytics.daily(from, to);
-        String correlationId = safeCorrelationId(request.getHeader("X-Correlation-ID"));
         audit.record(authentication.getName(), "FEEDBACK_ANALYTICS_READ", "FEEDBACK_ANALYTICS",
-                from + "/" + to, "SUCCESS", correlationId);
+                from + "/" + to, "SUCCESS", safeCorrelationId(request.getHeader("X-Correlation-ID")));
+        return result;
+    }
+
+    @GetMapping("/weekly")
+    public List<FeedbackAnalyticsWeek> weekly(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            Authentication authentication,
+            HttpServletRequest request) {
+        queryBudget.consume(authentication.getName());
+        List<FeedbackAnalyticsWeek> result = analytics.weekly(from, to);
+        audit.record(authentication.getName(), "FEEDBACK_ANALYTICS_WEEKLY_READ", "FEEDBACK_ANALYTICS",
+                from + "/" + to, "SUCCESS", safeCorrelationId(request.getHeader("X-Correlation-ID")));
         return result;
     }
 

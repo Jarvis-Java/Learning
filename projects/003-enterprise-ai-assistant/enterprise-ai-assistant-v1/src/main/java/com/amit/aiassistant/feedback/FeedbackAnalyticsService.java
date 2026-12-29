@@ -45,6 +45,30 @@ public class FeedbackAnalyticsService {
                 MINIMUM_DAILY_COHORT);
     }
 
+    public List<FeedbackAnalyticsWeek> weekly(LocalDate from, LocalDate to) {
+        validateRange(from, to);
+        return jdbc.query("""
+                SELECT date_trunc('week', created_at AT TIME ZONE 'UTC')::date AS week_start,
+                       COUNT(*) AS responses,
+                       AVG(rating)::double precision AS average_rating,
+                       COUNT(*) FILTER (WHERE rating >= 4) AS positive_responses,
+                       COUNT(*) FILTER (WHERE rating <= 2) AS negative_responses
+                FROM assistant_feedback
+                WHERE created_at >= ? AND created_at < ?
+                GROUP BY date_trunc('week', created_at AT TIME ZONE 'UTC')
+                HAVING COUNT(*) >= ?
+                ORDER BY week_start
+                """, (rs, row) -> {
+            long responses = rs.getLong("responses");
+            long positive = rs.getLong("positive_responses");
+            return new FeedbackAnalyticsWeek(rs.getDate("week_start").toLocalDate(), responses,
+                    rs.getDouble("average_rating"), positive,
+                    rs.getLong("negative_responses"), (double) positive / responses);
+        }, Timestamp.from(from.atStartOfDay(ZoneOffset.UTC).toInstant()),
+                Timestamp.from(to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant()),
+                MINIMUM_DAILY_COHORT);
+    }
+
     static boolean isCohortVisible(long responses) {
         return responses >= MINIMUM_DAILY_COHORT;
     }
