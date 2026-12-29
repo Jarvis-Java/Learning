@@ -50,4 +50,19 @@ class FeedbackAnalyticsServiceTest {
                 any(java.sql.Timestamp.class), any(java.sql.Timestamp.class),
                 eq(FeedbackAnalyticsService.MINIMUM_DAILY_COHORT));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void weeklyAggregationUsesUtcMondayBucketsAndSuppressesSmallCohortsInSql() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        new FeedbackAnalyticsService(jdbc).weekly(LocalDate.parse("2026-12-01"),
+                LocalDate.parse("2026-12-31"));
+
+        verify(jdbc).query(contains("date_trunc('week', created_at AT TIME ZONE 'UTC')"),
+                any(RowMapper.class), any(java.sql.Timestamp.class), any(java.sql.Timestamp.class),
+                eq(FeedbackAnalyticsService.MINIMUM_DAILY_COHORT));
+        verify(jdbc).query(contains("HAVING COUNT(*) >= ?"), any(RowMapper.class),
+                any(java.sql.Timestamp.class), any(java.sql.Timestamp.class),
+                eq(FeedbackAnalyticsService.MINIMUM_DAILY_COHORT));
+    }
 }
