@@ -4,20 +4,28 @@ import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import type { Scene, SceneEvent } from '../types';
 
 type Props = { scene: Scene };
-const point = (x: number, y: number) => ({ x: 52 + x * 8.85, y: 178 + (y - 50) * 2.0 });
+const point = (x: number, y: number) => ({ x: 80 + x * 7.4, y: 54 + y * 2.52 });
 
 export function ArchitecturePlayer({ scene }: Props) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [packet, setPacket] = useState({ x: 52, y: 178 });
+  const firstNode = scene.nodes.find(node => node.id === scene.events[0]?.from) ?? scene.nodes[0];
+  const initialPacket = firstNode ? point(firstNode.x, firstNode.y) : { x: 450, y: 180 };
+  const [packet, setPacket] = useState(initialPacket);
   const [progress, setProgress] = useState(0);
   const timeline = useRef<gsap.core.Timeline | null>(null);
+  const stepTween = useRef<gsap.core.Tween | null>(null);
   const nodes = useMemo(() => new Map(scene.nodes.map(n => [n.id, n])), [scene]);
   const activeEvent: SceneEvent | undefined = scene.events[activeIndex];
 
   useEffect(() => {
+    stepTween.current?.kill();
     timeline.current?.kill();
+    setActiveIndex(-1);
+    setPlaying(false);
+    setProgress(0);
+    setPacket(initialPacket);
     const tl = gsap.timeline({
       paused: true,
       onComplete: () => setPlaying(false),
@@ -35,30 +43,62 @@ export function ArchitecturePlayer({ scene }: Props) {
       tl.call(() => setPacket(end));
     });
     timeline.current = tl;
-    return () => { tl.kill(); };
+    return () => { stepTween.current?.kill(); tl.kill(); };
   }, [scene, nodes]);
 
   useEffect(() => { if (timeline.current) timeline.current.timeScale(speed); }, [speed]);
-  const play = () => { if (timeline.current?.progress() === 1) timeline.current.restart(); else timeline.current?.play(); setPlaying(true); };
-  const pause = () => { timeline.current?.pause(); setPlaying(false); };
-  const replay = () => { setActiveIndex(-1); setProgress(0); setPacket({ x: 52, y: 178 }); timeline.current?.restart(); setPlaying(true); };
-  const step = (direction: number) => {
-    pause();
-    const next = Math.max(-1, Math.min(scene.events.length - 1, activeIndex + direction));
-    setActiveIndex(next);
-    if (next < 0) { timeline.current?.seek(0); setPacket({ x: 52, y: 178 }); return; }
-    timeline.current?.seek(`event-${next}-end`);
+  const play = () => {
+    stepTween.current?.kill();
+    stepTween.current = null;
+    if (timeline.current?.progress() === 1) timeline.current.restart();
+    else timeline.current?.play();
+    setPlaying(true);
   };
-  const selectEvent = (index: number) => {
-    pause();
-    setActiveIndex(index);
+  const pause = () => {
+    stepTween.current?.kill();
+    stepTween.current = null;
+    timeline.current?.pause();
+    setPlaying(false);
+  };
+  const replay = () => {
+    stepTween.current?.kill();
+    stepTween.current = null;
+    setActiveIndex(-1);
+    setProgress(0);
+    setPacket(initialPacket);
+    timeline.current?.restart();
+    setPlaying(true);
+  };
+  const goToEvent = (index: number) => {
+    const tl = timeline.current;
+    if (!tl) return;
+    stepTween.current?.kill();
+    tl.pause();
     if (index < 0) {
-      timeline.current?.seek(0);
-      setPacket({ x: 52, y: 178 });
+      tl.seek(0);
+      setActiveIndex(-1);
       setProgress(0);
+      setPacket(initialPacket);
+      setPlaying(false);
       return;
     }
-    timeline.current?.seek(`event-${index}-end`);
+    setPlaying(true);
+    stepTween.current = tl.tweenTo(`event-${index}-end`, {
+      duration: 0.65,
+      ease: 'power1.inOut',
+      onComplete: () => {
+        setActiveIndex(index);
+        setPlaying(false);
+        stepTween.current = null;
+      },
+    });
+  };
+  const step = (direction: number) => {
+    const next = Math.max(-1, Math.min(scene.events.length - 1, activeIndex + direction));
+    goToEvent(next);
+  };
+  const selectEvent = (index: number) => {
+    goToEvent(index);
   };
 
   return <section className="player panel" tabIndex={0} onKeyDown={event => {
