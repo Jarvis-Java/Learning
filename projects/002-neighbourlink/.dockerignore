@@ -1,6 +1,0 @@
-.git
-**/target
-**/node_modules
-**/dist
-**/*.zip
-.env

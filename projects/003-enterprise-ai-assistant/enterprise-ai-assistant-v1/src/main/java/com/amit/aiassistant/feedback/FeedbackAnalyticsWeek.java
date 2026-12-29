@@ -2,9 +2,9 @@ package com.amit.aiassistant.feedback;
 
 import java.time.LocalDate;
 
-/** Aggregate-only daily quality signal; contains no principal, prompt or response text. */
-public record FeedbackAnalyticsDay(
-        LocalDate day,
+/** Aggregate-only Monday-anchored UTC weekly quality signal. */
+public record FeedbackAnalyticsWeek(
+        LocalDate weekStarting,
         long responses,
         double averageRating,
         long positiveResponses,
