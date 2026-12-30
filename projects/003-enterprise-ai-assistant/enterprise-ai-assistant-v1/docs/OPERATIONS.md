@@ -59,3 +59,9 @@ The scheduled cleanup job publishes low-cardinality Micrometer metrics:
 - `feedback.analytics.query_budget.cleanup.duration` — invocation duration timer.
 
 Scrape these through the existing Prometheus endpoint. Alert on repeated failure outcomes and on the absence of successful runs over the expected daily window. Keep alert labels limited to the fixed outcome values; never tag metrics with principal names, dates, SQL, or exception messages. Metrics are process-local and reset on restart, so they are operational signals rather than a durable execution ledger. The job rethrows database failures after recording the failure metric so the scheduler's error handling remains visible; a failed invocation is not reported as successful.
+
+
+### References
+
+- [Spring Framework task execution and scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)
+- [Micrometer meter concepts](https://docs.micrometer.io/micrometer/reference/concepts/meters.html)
