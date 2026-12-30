@@ -1,0 +1,51 @@
+package com.amit.aiassistant.feedback;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class FeedbackAnalyticsQueryBudgetRetentionJobTest {
+    private static final Clock CLOCK = Clock.fixed(
+            Instant.parse("2026-12-30T02:20:00Z"), ZoneOffset.UTC);
+
+    @Test
+    void scheduledCleanupUsesConfiguredUtcRetentionCutoff() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK);
+
+        job.cleanupExpiredCounters();
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("usage_day < ?"),
+                eq(LocalDate.parse("2026-10-01")));
+    }
+
+    @Test
+    void rejectsRetentionThatCouldEraseRecentOperationalEvidence() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        assertThrows(IllegalArgumentException.class,
+                () -> new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 6, CLOCK));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 3651, CLOCK));
+    }
+
+    @Test
+    void cleanupIsStrictlyBeforeCutoffAndDoesNotDeleteBoundaryDay() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK);
+
+        job.purgeBefore(LocalDate.parse("2026-10-01"));
+
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("usage_day < ?"),
+                eq(LocalDate.parse("2026-10-01")));
+    }
+}

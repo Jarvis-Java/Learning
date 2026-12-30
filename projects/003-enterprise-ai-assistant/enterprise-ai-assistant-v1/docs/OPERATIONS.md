@@ -44,3 +44,7 @@ Expose only the required Actuator endpoints. Restrict Prometheus scraping to the
 - Use retry with backoff only for transient provider failures; avoid blind retries for non-idempotent tools.
 - Add PostgreSQL migrations and integration tests before schema changes.
 - Validate provider quotas, model availability and embedding dimensions in deployment checks.
+
+## Feedback analytics query-budget retention
+
+Per-administrator daily query counters are deleted at 02:20 UTC after 90 days by default. Configure `app.feedback-analytics.query-budget.retention-days` between 7 and 3650 days and `app.feedback-analytics.query-budget.cleanup-cron` for the maintenance window. The cutoff is exclusive, so the cutoff date and newer rows remain. Cleanup affects only `feedback_analytics_query_budget`; it does not modify feedback, audit, conversation or legal-hold data. Review cleanup logs and retain independent database backups. Concurrent runs across replicas are safe but may perform redundant delete work.
