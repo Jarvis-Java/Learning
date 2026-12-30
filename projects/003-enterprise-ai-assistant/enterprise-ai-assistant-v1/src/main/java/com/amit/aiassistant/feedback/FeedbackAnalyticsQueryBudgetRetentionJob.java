@@ -2,7 +2,6 @@ package com.amit.aiassistant.feedback;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,10 +30,6 @@ public class FeedbackAnalyticsQueryBudgetRetentionJob {
             @Value("${app.feedback-analytics.query-budget.retention-days:90}") int retentionDays,
             MeterRegistry meters) {
         this(jdbc, retentionDays, Clock.systemUTC(), meters);
-    }
-
-    FeedbackAnalyticsQueryBudgetRetentionJob(JdbcTemplate jdbc, int retentionDays, Clock clock) {
-        this(jdbc, retentionDays, clock, new SimpleMeterRegistry());
     }
 
     FeedbackAnalyticsQueryBudgetRetentionJob(
