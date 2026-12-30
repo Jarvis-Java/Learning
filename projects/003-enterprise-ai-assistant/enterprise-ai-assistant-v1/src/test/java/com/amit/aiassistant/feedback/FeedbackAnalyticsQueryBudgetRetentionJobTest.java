@@ -1,5 +1,6 @@
 package com.amit.aiassistant.feedback;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -47,5 +48,39 @@ class FeedbackAnalyticsQueryBudgetRetentionJobTest {
 
         verify(jdbc).update(org.mockito.ArgumentMatchers.contains("usage_day < ?"),
                 eq(LocalDate.parse("2026-10-01")));
+    }
+
+    @Test
+    void recordsSuccessfulRunsDeletedRowsAndDuration() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.update(org.mockito.ArgumentMatchers.anyString(), eq(LocalDate.parse("2026-10-01"))))
+                .thenReturn(12);
+        var meters = new SimpleMeterRegistry();
+        var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK, meters);
+
+        job.cleanupExpiredCounters();
+
+        assertEquals(1.0, meters.get("feedback.analytics.query_budget.cleanup.runs")
+                .tag("outcome", "success").counter().count());
+        assertEquals(12.0, meters.get("feedback.analytics.query_budget.cleanup.deleted.rows")
+                .counter().count());
+        assertEquals(1, meters.get("feedback.analytics.query_budget.cleanup.duration")
+                .timer().count());
+    }
+
+    @Test
+    void recordsFailureAndDurationBeforePropagatingDatabaseError() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.update(org.mockito.ArgumentMatchers.anyString(), eq(LocalDate.parse("2026-10-01"))))
+                .thenThrow(new IllegalStateException("database unavailable"));
+        var meters = new SimpleMeterRegistry();
+        var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK, meters);
+
+        assertThrows(IllegalStateException.class, job::cleanupExpiredCounters);
+
+        assertEquals(1.0, meters.get("feedback.analytics.query_budget.cleanup.runs")
+                .tag("outcome", "failure").counter().count());
+        assertEquals(1, meters.get("feedback.analytics.query_budget.cleanup.duration")
+                .timer().count());
     }
 }
