@@ -1,5 +1,7 @@
 package com.amit.aiassistant.feedback;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,32 +18,49 @@ import java.time.LocalDate;
  */
 @Component
 public class FeedbackAnalyticsQueryBudgetRetentionJob {
-    private static final Logger log = LoggerFactory.getLogger(FeedbackAnalyticsQueryBudgetRetentionJob.class);
+    private static final Logger log = LoggerFactory.getLogger(FeedbackAnalyticsQueryBudgetRetentionJob);
+    private static final String METRIC_PREFIX = "feedback.analytics.query_budget.cleanup";
     private final JdbcTemplate jdbc;
     private final int retentionDays;
     private final Clock clock;
+    private final MeterRegistry meters;
 
     public FeedbackAnalyticsQueryBudgetRetentionJob(
             JdbcTemplate jdbc,
-            @Value("${app.feedback-analytics.query-budget.retention-days:90}") int retentionDays) {
-        this(jdbc, retentionDays, Clock.systemUTC());
+            @Value("${app.feedback-analytics.query-budget.retention-days:90}") int retentionDays,
+            MeterRegistry meters) {
+        this(jdbc, retentionDays, Clock.systemUTC(), meters);
     }
 
-    FeedbackAnalyticsQueryBudgetRetentionJob(JdbcTemplate jdbc, int retentionDays, Clock clock) {
+    FeedbackAnalyticsQueryBudgetRetentionJob(
+            JdbcTemplate jdbc, int retentionDays, Clock clock, MeterRegistry meters) {
         if (retentionDays < 7 || retentionDays > 3650) {
             throw new IllegalArgumentException("Query-budget retention must be between 7 and 3650 days");
         }
         this.jdbc = jdbc;
         this.retentionDays = retentionDays;
         this.clock = clock;
+        this.meters = meters;
     }
 
     @Scheduled(cron = "${app.feedback-analytics.query-budget.cleanup-cron:0 20 2 * * *}", zone = "UTC")
     public void cleanupExpiredCounters() {
         LocalDate cutoff = LocalDate.now(clock).minusDays(retentionDays);
-        int deleted = purgeBefore(cutoff);
-        if (deleted > 0) {
-            log.info("Removed {} expired feedback analytics query-budget rows before {}", deleted, cutoff);
+        Timer.Sample sample = Timer.start(meters);
+        try {
+            int deleted = purgeBefore(cutoff);
+            meters.counter(METRIC_PREFIX + ".runs", "outcome", "success").increment();
+            if (deleted > 0) {
+                meters.counter(METRIC_PREFIX + ".deleted.rows").increment(deleted);
+            }
+            log.info("Feedback analytics query-budget cleanup completed: deletedRows={}, cutoff={}",
+                    deleted, cutoff);
+        } catch (RuntimeException failure) {
+            meters.counter(METRIC_PREFIX + ".runs", "outcome", "failure").increment();
+            log.error("Feedback analytics query-budget cleanup failed for cutoff {}", cutoff, failure);
+            throw failure;
+        } finally {
+            sample.stop(meters.timer(METRIC_PREFIX + ".duration"));
         }
     }
 
