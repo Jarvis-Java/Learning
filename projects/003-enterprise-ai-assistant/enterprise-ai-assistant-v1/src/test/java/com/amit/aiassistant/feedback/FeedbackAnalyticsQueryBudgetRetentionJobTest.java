@@ -22,11 +22,9 @@ class FeedbackAnalyticsQueryBudgetRetentionJobTest {
     @Test
     void scheduledCleanupUsesConfiguredUtcRetentionCutoff() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.update(org.mockito.ArgumentMatchers.anyString(), eq(LocalDate.parse("2026-10-01"))))
-                .thenReturn(12);
         var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK);
 
-        assertEquals(12, job.purgeBefore(LocalDate.now(CLOCK).minusDays(90)));
+        job.cleanupExpiredCounters();
         verify(jdbc).update(org.mockito.ArgumentMatchers.contains("usage_day < ?"),
                 eq(LocalDate.parse("2026-10-01")));
     }
