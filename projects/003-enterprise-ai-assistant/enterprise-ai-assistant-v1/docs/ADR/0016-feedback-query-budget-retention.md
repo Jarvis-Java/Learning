@@ -24,3 +24,9 @@ The cleanup deletes only operational counters. It does not delete feedback, audi
 ## Consequences
 
 The table has bounded historical growth. Operators retain 90 days by default for troubleshooting. Multi-replica deployments may run the same cleanup concurrently; the delete predicate is idempotent, though duplicate execution may add database work. If that becomes material, move scheduling to a single controlled maintenance worker or add a PostgreSQL advisory lock.
+
+## References
+
+- Spring Framework, Task Execution and Scheduling: https://docs.spring.io/spring-framework/reference/integration/scheduling.html
+- PostgreSQL 17, Indexes on columns used by query predicates: https://www.postgresql.org/docs/17/indexes-intro.html
+- PostgreSQL 17, CREATE INDEX: https://www.postgresql.org/docs/17/sql-createindex.html
