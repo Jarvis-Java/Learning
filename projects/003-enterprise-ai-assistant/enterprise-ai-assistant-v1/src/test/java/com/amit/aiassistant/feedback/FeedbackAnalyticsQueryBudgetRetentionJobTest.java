@@ -22,7 +22,7 @@ class FeedbackAnalyticsQueryBudgetRetentionJobTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK, new SimpleMeterRegistry());
         job.cleanupExpiredCounters();
-        verify(jdbc).update(contains("usage_day < ?"), eq(LocalDate.parse("2026-10-01")), eq(500));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("usage_day < ?"), eq(LocalDate.parse("2026-10-01")), eq(500));
     }
 
     @Test
@@ -42,7 +42,7 @@ class FeedbackAnalyticsQueryBudgetRetentionJobTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK, new SimpleMeterRegistry());
         job.purgeBefore(LocalDate.parse("2026-10-01"));
-        verify(jdbc).update(contains("usage_day < ?"), eq(LocalDate.parse("2026-10-01")), eq(500));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("usage_day < ?"), eq(LocalDate.parse("2026-10-01")), eq(500));
     }
 
     @Test
