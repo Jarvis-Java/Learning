@@ -26,7 +26,10 @@ spring:
       chat:
         options:
           model: ${OLLAMA_CHAT_MODEL:llama3.2}
-      embedding:\n        options:\n          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}\n    vectorstore:
+      embedding:
+        options:
+          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    vectorstore:
       pgvector:
         initialize-schema: true
         dimensions: ${EMBEDDING_DIMENSIONS:1536}
