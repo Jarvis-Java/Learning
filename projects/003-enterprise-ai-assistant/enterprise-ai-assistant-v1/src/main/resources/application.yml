@@ -26,9 +26,6 @@ spring:
       chat:
         options:
           model: ${OLLAMA_CHAT_MODEL:llama3.2}
-      embedding:
-        options:
-          model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
     vectorstore:
       pgvector:
         initialize-schema: true
@@ -71,6 +68,12 @@ app:
   limits:
     requests-per-minute: ${APP_REQUESTS_PER_MINUTE:20}
     daily-token-budget: ${APP_DAILY_TOKEN_BUDGET:100000}
+  feedback-analytics:
+    query-budget:
+      retention-days: ${APP_FEEDBACK_QUERY_BUDGET_RETENTION_DAYS:90}
+      cleanup-cron: ${APP_FEEDBACK_QUERY_BUDGET_CLEANUP_CRON:0 20 2 * * *}
+      batch-size: ${APP_FEEDBACK_QUERY_BUDGET_CLEANUP_BATCH_SIZE:500}
+      max-batches-per-run: ${APP_FEEDBACK_QUERY_BUDGET_CLEANUP_MAX_BATCHES:20}
 logging:
   level:
     com.amit.aiassistant: INFO
