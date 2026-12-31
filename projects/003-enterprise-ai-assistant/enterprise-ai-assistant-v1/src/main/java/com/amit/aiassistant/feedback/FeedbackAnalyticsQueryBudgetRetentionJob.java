@@ -18,7 +18,7 @@ import java.time.LocalDate;
  */
 @Component
 public class FeedbackAnalyticsQueryBudgetRetentionJob {
-    private static final Logger log = LoggerFactory.getLogger(FeedbackAnalyticsQueryBudgetRetentionJob);
+    private static final Logger log = LoggerFactory.getLogger(FeedbackAnalyticsQueryBudgetRetentionJob.class);
     private static final String METRIC_PREFIX = "feedback.analytics.query_budget.cleanup";
     private final JdbcTemplate jdbc;
     private final int retentionDays;

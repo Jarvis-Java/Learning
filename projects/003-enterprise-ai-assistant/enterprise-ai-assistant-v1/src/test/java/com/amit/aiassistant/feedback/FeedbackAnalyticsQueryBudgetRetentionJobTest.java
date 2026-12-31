@@ -34,15 +34,15 @@ class FeedbackAnalyticsQueryBudgetRetentionJobTest {
     void rejectsRetentionThatCouldEraseRecentOperationalEvidence() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         assertThrows(IllegalArgumentException.class,
-                () -> new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 6, CLOCK));
+                () -> new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 6, CLOCK, new SimpleMeterRegistry()));
         assertThrows(IllegalArgumentException.class,
-                () -> new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 3651, CLOCK));
+                () -> new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 3651, CLOCK, new SimpleMeterRegistry()));
     }
 
     @Test
     void cleanupIsStrictlyBeforeCutoffAndDoesNotDeleteBoundaryDay() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK);
+        var job = new FeedbackAnalyticsQueryBudgetRetentionJob(jdbc, 90, CLOCK, new SimpleMeterRegistry());
 
         job.purgeBefore(LocalDate.parse("2026-10-01"));
 
