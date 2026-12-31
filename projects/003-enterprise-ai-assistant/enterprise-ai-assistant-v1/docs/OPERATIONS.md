@@ -47,8 +47,7 @@ Expose only the required Actuator endpoints. Restrict Prometheus scraping to the
 
 ## Feedback analytics query-budget retention
 
-Per-administrator daily query counters are deleted at 02:20 UTC after 90 days by default. Configure `app.feedback-analytics.query-budget.retention-days` between 7 and 3650 days and `app.feedback-analytics.query-budget.cleanup-cron` for the maintenance window. The cutoff is exclusive, so the cutoff date and newer rows remain. Cleanup affects only `feedback_analytics_query_budget`; it does not modify feedback, audit, conversation or legal-hold data. Review cleanup logs and retain independent database backups. Concurrent runs across replicas are safe but may perform redundant delete work.
-
+Per-administrator daily query counters are deleted at 02:20 UTC after 90 days by default. Configure `app.feedback-analytics.query-budget.retention-days` between 7 and 3650 days and `app.feedback-analytics.query-budget.cleanup-cron` for the maintenance window. The cutoff is exclusive, so the cutoff date and newer rows remain. Cleanup affects only `feedback_analytics_query_budget`; it does not modify feedback, audit, conversation or legal-hold data. Review cleanup logs and retain independent database backups. Concurrent replicas use `FOR UPDATE SKIP LOCKED` so they claim different rows rather than waiting on the same batch.
 
 ## Query-budget cleanup telemetry
 
@@ -57,11 +56,17 @@ The scheduled cleanup job publishes low-cardinality Micrometer metrics:
 - `feedback.analytics.query_budget.cleanup.runs{outcome="success|failure"}` — completed invocations by outcome.
 - `feedback.analytics.query_budget.cleanup.deleted.rows` — cumulative number of deleted counter rows.
 - `feedback.analytics.query_budget.cleanup.duration` — invocation duration timer.
+- `feedback.analytics.query_budget.cleanup.batches` — total batch statements executed.
+- `feedback.analytics.query_budget.cleanup.limited` — invocations that reached the configured work cap.
 
-Scrape these through the existing Prometheus endpoint. Alert on repeated failure outcomes and on the absence of successful runs over the expected daily window. Keep alert labels limited to the fixed outcome values; never tag metrics with principal names, dates, SQL, or exception messages. Metrics are process-local and reset on restart, so they are operational signals rather than a durable execution ledger. The job rethrows database failures after recording the failure metric so the scheduler's error handling remains visible; a failed invocation is not reported as successful.
+Scrape these through the existing Prometheus endpoint. Alert on repeated failure outcomes and on the absence of successful runs over the expected daily window. Keep alert labels limited to fixed outcome values; never tag metrics with principal names, dates, SQL, or exception messages. Metrics are process-local and reset on restart, so they are operational signals rather than a durable execution ledger. The job rethrows database failures after recording the failure metric.
 
+## Bounded cleanup
+
+Each delete statement removes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_BATCH_SIZE` rows (default 500; range 1–10000). A run executes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_MAX_BATCHES` statements (default 20; range 1–1000). Every statement is independently committed under normal JDBC autocommit, bounding row locks and transaction/WAL work. If the cap is reached, the job emits a warning and increments `cleanup.limited`; remaining eligible rows are left for the next scheduled run. Tune limits against database latency, replication lag and the maintenance-window SLO. PostgreSQL `ctid` is used only within a single statement's candidate/delete operation and is never stored or reused between batches.
 
 ### References
 
 - [Spring Framework task execution and scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)
 - [Micrometer meter concepts](https://docs.micrometer.io/micrometer/reference/concepts/meters.html)
+- [PostgreSQL 17 DELETE and bounded batch pattern](https://www.postgresql.org/docs/17/sql-delete.html)
