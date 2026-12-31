@@ -63,7 +63,7 @@ Scrape these through the existing Prometheus endpoint. Alert on repeated failure
 
 ## Bounded cleanup
 
-Each delete statement removes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_BATCH_SIZE` rows (default 500; range 1–10000). A run executes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_MAX_BATCHES` statements (default 20; range 1–1000). Every statement is independently committed under normal JDBC autocommit, bounding row locks and transaction/WAL work. If the cap is reached, the job emits a warning and increments `cleanup.limited`; remaining eligible rows are left for the next scheduled run. Tune limits against database latency, replication lag and the maintenance-window SLO. PostgreSQL `ctid` is used only within a single statement's candidate/delete operation and is never stored or reused between batches.
+Each delete statement removes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_BATCH_SIZE` rows (default 500; range 1–10000). A run executes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_MAX_BATCHES` statements (default 20; range 1–1000). Every statement is independently committed under normal JDBC autocommit, bounding row locks and transaction/WAL work. If the cap is reached, the job emits a warning and increments `cleanup.limited`; eligible rows may remain for the next scheduled run to recheck. Tune limits against database latency, replication lag and the maintenance-window SLO. PostgreSQL `ctid` is used only within a single statement's candidate/delete operation and is never stored or reused between batches.
 
 ### References
 
