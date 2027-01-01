@@ -65,8 +65,21 @@ Scrape these through the existing Prometheus endpoint. Alert on repeated failure
 
 Each delete statement removes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_BATCH_SIZE` rows (default 500; range 1–10000). A run executes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_MAX_BATCHES` statements (default 20; range 1–1000). Every statement is independently committed under normal JDBC autocommit, bounding row locks and transaction/WAL work. If the cap is reached, the job emits a warning and increments `cleanup.limited`; eligible rows may remain for the next scheduled run to recheck. Tune limits against database latency, replication lag and the maintenance-window SLO. PostgreSQL `ctid` is used only within a single statement's candidate/delete operation and is never stored or reused between batches.
 
+### Concurrent PostgreSQL verification
+
+`FeedbackAnalyticsQueryBudgetRetentionPostgresTest` runs the production batch-delete SQL against PostgreSQL 17 using Testcontainers. It holds the first worker's row locks open while a second connection executes the same statement, proving that `SKIP LOCKED` claims a disjoint batch without waiting for the first transaction. The test also verifies that all fixture rows are deleted exactly once.
+
+Run with Docker available:
+
+```bash
+mvn -Dtest=FeedbackAnalyticsQueryBudgetRetentionPostgresTest test
+```
+
+This test validates database locking semantics, not the complete application tenant-isolation boundary. The application still requires authenticated tenant context and authorization before vector retrieval.
+
 ### References
 
 - [Spring Framework task execution and scheduling](https://docs.spring.io/spring-framework/reference/integration/scheduling.html)
 - [Micrometer meter concepts](https://docs.micrometer.io/micrometer/reference/concepts/meters.html)
 - [PostgreSQL 17 DELETE and bounded batch pattern](https://www.postgresql.org/docs/17/sql-delete.html)
+- [PostgreSQL 17 row security policies](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
