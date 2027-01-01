@@ -67,12 +67,12 @@ Each delete statement removes at most `APP_FEEDBACK_QUERY_BUDGET_CLEANUP_BATCH_S
 
 ### Concurrent PostgreSQL verification
 
-`FeedbackAnalyticsQueryBudgetRetentionPostgresIT` runs the production batch-delete SQL against PostgreSQL 17 using Testcontainers. It holds the first worker's row locks open while a second connection executes the same statement, proving that `SKIP LOCKED` claims a disjoint batch without waiting for the first transaction. The test also verifies that all fixture rows are deleted exactly once.
+`FeedbackAnalyticsQueryBudgetRetentionPostgresTest` runs the production batch-delete SQL against PostgreSQL 17 using Testcontainers. It holds the first worker's row locks open while a second connection executes the same statement, proving that `SKIP LOCKED` claims a disjoint batch without waiting for the first transaction. The test also verifies that all fixture rows are deleted exactly once.
 
 Run with Docker available:
 
 ```bash
-mvn -Dtest=FeedbackAnalyticsQueryBudgetRetentionPostgresIT test
+mvn -Dtest=FeedbackAnalyticsQueryBudgetRetentionPostgresTest test
 ```
 
 This test validates database locking semantics, not the complete application tenant-isolation boundary. The application still requires authenticated tenant context and authorization before vector retrieval.
