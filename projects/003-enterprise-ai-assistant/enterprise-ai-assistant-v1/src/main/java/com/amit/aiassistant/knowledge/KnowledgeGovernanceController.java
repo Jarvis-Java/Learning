@@ -25,8 +25,10 @@ public class KnowledgeGovernanceController {
 
     @GetMapping("/admin/knowledge/review-queue")
     @PreAuthorize("hasRole('ADMIN')")
-    public List<KnowledgeDocumentView> queue(@RequestParam(defaultValue = "50") int limit) {
-        return service.reviewQueue(limit);
+    public KnowledgeReviewQueuePage queue(
+            @RequestParam(defaultValue = "50") int limit,
+            @RequestParam(required = false) String cursor) {
+        return service.reviewQueuePage(cursor, limit);
     }
 
     @PostMapping("/admin/knowledge/{documentId}/decision")

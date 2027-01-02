@@ -68,6 +68,49 @@ public class KnowledgeGovernanceService {
                 """, this::map, owner, limit);
     }
 
+    /**
+     * Returns a bounded keyset page. The (submitted_at, id) tuple is unique and
+     * stable for ordering; rows that leave SUBMITTED state naturally leave the queue.
+     */
+    public KnowledgeReviewQueuePage reviewQueuePage(String cursorToken, int limit) {
+        if (limit < 1 || limit > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "limit must be between 1 and 100");
+        }
+        KnowledgeReviewCursor cursor = cursorToken == null || cursorToken.isBlank()
+                ? null : KnowledgeReviewCursor.decode(cursorToken);
+        List<KnowledgeDocumentView> rows;
+        if (cursor == null) {
+            rows = jdbc.query("""
+                    SELECT id, owner, source, content_type, content_sha256, status, submitted_by,
+                           submitted_at, reviewed_by, reviewed_at, review_reason, published_at,
+                           chunk_count, version
+                      FROM knowledge_documents
+                     WHERE status = 'SUBMITTED'
+                     ORDER BY submitted_at DESC, id DESC
+                     LIMIT ?
+                    """, this::map, limit + 1);
+        } else {
+            rows = jdbc.query("""
+                    SELECT id, owner, source, content_type, content_sha256, status, submitted_by,
+                           submitted_at, reviewed_by, reviewed_at, review_reason, published_at,
+                           chunk_count, version
+                      FROM knowledge_documents
+                     WHERE status = 'SUBMITTED'
+                       AND (submitted_at < ? OR (submitted_at = ? AND id < ?))
+                     ORDER BY submitted_at DESC, id DESC
+                     LIMIT ?
+                    """, this::map, cursor.submittedAt(), cursor.submittedAt(), cursor.id(), limit + 1);
+        }
+        boolean hasMore = rows.size() > limit;
+        List<KnowledgeDocumentView> items = hasMore
+                ? List.copyOf(rows.subList(0, limit)) : List.copyOf(rows);
+        String nextCursor = hasMore
+                ? new KnowledgeReviewCursor(items.get(items.size() - 1).submittedAt(),
+                    items.get(items.size() - 1).id()).encode()
+                : null;
+        return new KnowledgeReviewQueuePage(items, nextCursor);
+    }
+
     public List<KnowledgeDocumentView> reviewQueue(int limit) {
         requireLimit(limit);
         return jdbc.query("""
