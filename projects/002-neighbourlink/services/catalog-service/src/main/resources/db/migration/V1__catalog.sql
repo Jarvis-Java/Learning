@@ -1,0 +1,5 @@
+create table catalog_product(id uuid primary key,store_id uuid not null,sku varchar(100) not null,name varchar(180) not null,description varchar(1000),category varchar(80) not null,price numeric(14,2) not null check(price>=0),currency char(3) not null,active boolean not null default true,created_at timestamptz not null default now(),unique(store_id,sku));
+insert into catalog_product(id,store_id,sku,name,description,category,price,currency) values
+('61000000-0000-0000-0000-000000000001','41000000-0000-0000-0000-000000000001','RICE-5KG','Rice 5 kg','Everyday rice pack','Grocery',349.00,'INR'),
+('61000000-0000-0000-0000-000000000002','41000000-0000-0000-0000-000000000001','MILK-1L','Milk 1 litre','Toned milk','Dairy',58.00,'INR'),
+('61000000-0000-0000-0000-000000000003','41000000-0000-0000-0000-000000000002','EGG-12','Eggs 12 pack','Farm eggs','Dairy',96.00,'INR');

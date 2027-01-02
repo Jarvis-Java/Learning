@@ -1,0 +1,7 @@
+scrape_configs:
+  - job_name: enterprise-ai-assistant
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["assistant:8080"]
+    # Keep management endpoints private or behind an authenticated metrics gateway.

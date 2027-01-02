@@ -1,0 +1,78 @@
+# Changelog
+## 0.2.0 — Microservices review architecture
+- Reworked prototype into ten independently packaged Spring Boot services.
+- Added API gateway route definitions, PostGIS discovery query and service-specific persistence migrations.
+- Added local Kafka, Redis, Keycloak, MinIO, observability stack.
+- Added order saga/outbox, payment inbox, inventory ledger/reservation and delivery data schemas.
+- Added GCP/AWS deployment blueprints, Helm baseline, OpenAPI/AsyncAPI contracts and role-aware frontend preview.
+
+## 0.3.0-review — order workflow foundation
+- Added persisted order creation and immutable line-item snapshots.
+- Added required idempotency-key handling and lifecycle transition API.
+- Added transactional JSON outbox writes for order creation and state changes.
+- Added API validation/error mapping and unit tests for lifecycle behavior.
+- Updated order-service and implementation status documentation.
+
+
+## V4 - Checkout vertical slice
+- Added catalog, merchant, inventory query and idempotent stock reservation APIs.
+- Added payment sandbox, fulfillment job and notification APIs.
+- Added checkout saga orchestration and order detail query.
+- Added demo catalog, merchant and stock seed records.
+- Added implementation status and production-readiness gaps.
+
+## V5 engineering review increment (2026-12-25)
+- Removed duplicate PostgreSQL database initialization source that could issue duplicate CREATE DATABASE statements during first startup.
+- Tightened fulfillment lifecycle transitions with explicit allowed edges and optimistic conditional updates.
+- Added delivery location event ingestion with coordinate and active-job-state validation.
+- Added notification idempotency key persistence and payload mismatch detection.
+- Hardened sandbox payment authorization against concurrent idempotency-key retries and mismatched payload reuse; made refund retries idempotent.
+- Added an offline static repository verification script and refreshed implementation status with explicit release blockers.
+- Runtime compilation and integration tests remain unverified because Maven and Docker are unavailable in this environment.
+- Added explicit delivery lifecycle enum and a JUnit transition test; standalone Java smoke test passed locally (4 assertions).
+- Added order idempotency payload validation and checkout compensation for ambiguous payment authorization responses and unassigned fulfillment jobs.
+- Added service-specific error response handlers for fulfillment, payment, notification, merchant and catalog boundaries.
+- Added the offline static verification script to the GitHub Actions backend job.
+
+## V6 engineering increment — identity boundary
+
+- Added Spring Security OAuth2 Resource Server support to identity-service.
+- Added JWT issuer validation configuration using the Keycloak realm issuer.
+- Added Keycloak realm-role and OAuth scope to Spring Security authority mapping.
+- Restricted the internal identity metadata endpoint to `PLATFORM_ADMIN`; kept health probes public.
+- Added a local Keycloak realm import with application client and platform/business roles.
+- Added unit tests for JWT role/scope mapping and missing optional claims.
+- Runtime verification remains pending because Maven and Docker are unavailable in this environment.
+
+## V8 — reproducible review checkpoint (2026-12-25)
+- Added `scripts/verify-local.sh` to run the checks available without Maven, Docker or downloaded frontend dependencies.
+- Added a frontend store-search behavior smoke test using the locally available TypeScript compiler and Node.js.
+- Recorded exact executed checks, environment blockers, incomplete capabilities and release gates in `docs/REVIEW_2026-12-25_FINAL_CHECKPOINT.md`.
+- This increment does not claim full application completion or release certification.
+
+
+## V10 — Kafka consumer inbox and dead-letter handling
+- Added notification-service Kafka consumption for order lifecycle events.
+- Added a PostgreSQL event inbox keyed by eventId; inbox insertion and notification creation share one transaction to make redelivery idempotent.
+- Added bounded retry handling and dead-letter publishing to the source topic's .DLT topic.
+- Added malformed/unsupported event validation and focused processor tests.
+- Configured notification-service Kafka consumer/producer serializers, group and local Compose broker connection.
+- Runtime Kafka, PostgreSQL migration, retry and DLT tests remain required; this increment is not release-certified.
+
+
+## V11 — durable checkout saga checkpoints
+- Added a persistent checkout saga record and per-step execution history for inventory, payment, fulfillment and notification calls.
+- Checkout now records idempotency keys, attempts, step outcomes and compensation/recovery state.
+- Added stale saga detection and operator-only recovery queue/resolution APIs for platform admins and support agents.
+- Added explicit operator-assisted recovery policy; uncertain downstream actions are not blindly replayed.
+- Runtime crash/restart, database and downstream integration tests remain required; not production-certified.
+
+
+## V12 — bounded checkout compensation retries
+- Added durable compensation tasks for payment refunds, fulfillment cancellation and inventory release.
+- Failed immediate compensation attempts are persisted with resource-specific deduplication keys.
+- Added leased claims, expired-claim recovery, exponential backoff capped at one hour and an eight-attempt ceiling.
+- Added operator endpoints to inspect task state and trigger due retries using the authenticated support/admin identity.
+- Automatically marks the saga compensated and cancels an order still in COMPENSATION_REQUIRED after every compensation task completes.
+- Background execution and service-account authorization are intentionally deferred; retries are operator-triggered.
+- Flyway, Maven, downstream integration and concurrency tests remain required.

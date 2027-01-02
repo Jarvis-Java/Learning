@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neighbourlink-api
+  namespace: neighbourlink
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: neighbourlink-api}
+  template:
+    metadata:
+      labels: {app: neighbourlink-api}
+    spec:
+      containers:
+        - name: api
+          image: REGION-docker.pkg.dev/PROJECT/neighbourlink/api:REPLACE_WITH_IMMUTABLE_SHA
+          ports: [{containerPort: 8080}]
+          envFrom:
+            - secretRef: {name: neighbourlink-api-secrets}
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8080}
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8080}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true

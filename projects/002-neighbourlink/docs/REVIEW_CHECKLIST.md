@@ -1,0 +1,13 @@
+# Review checklist
+- [ ] Approve domain boundaries and data ownership.
+- [ ] Review checkout saga and compensation policy.
+- [ ] Review OIDC tenant model and role matrix.
+- [ ] Review database schemas, indexes and migration strategy.
+- [ ] Review cloud target topology and cost assumptions in GCP and AWS.
+- [ ] Execute Maven reactor build and service tests.
+- [ ] Execute Docker Compose smoke test.
+- [ ] Execute frontend build and E2E tests.
+- [ ] Execute SAST, dependency, container and IaC scans.
+- [ ] Complete payment, delivery, notification and privacy threat review.
+- [ ] Confirm exact folder `projects/002-neighbourlink/`.
+- [ ] Give explicit approval to publish; until then no commit/push.

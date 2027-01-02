@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:8080}
+spring:
+  application.name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/neighbourlink}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8180/realms/neighbourlink/protocol/openid-connect/certs}
+  cloud:
+    gateway:
+      routes:
+        - id: identity
+          uri: http://identity-service:8091
+          predicates: [Path=/api/v1/identity/**]
+        - id: discovery
+          uri: http://discovery-service:8093
+          predicates: [Path=/api/v1/discovery/**]
+        - id: merchant
+          uri: http://merchant-service:8092
+          predicates: [Path=/api/v1/merchants/**]
+        - id: catalog
+          uri: http://catalog-service:8094
+          predicates: [Path=/api/v1/catalog/**]
+        - id: inventory
+          uri: http://inventory-service:8095
+          predicates: [Path=/api/v1/inventory/**]
+        - id: orders
+          uri: http://order-service:8096
+          predicates: [Path=/api/v1/orders/**]
+        - id: checkout
+          uri: http://order-service:8096
+          predicates: [Path=/api/v1/checkout/**]
+        - id: payments
+          uri: http://payment-service:8097
+          predicates: [Path=/api/v1/payments/**]
+        - id: fulfillment
+          uri: http://fulfillment-service:8098
+          predicates: [Path=/api/v1/fulfillment/**]
+        - id: notifications
+          uri: http://notification-service:8099
+          predicates: [Path=/api/v1/notifications/**]
+management:
+  endpoints.web.exposure.include: health,info,metrics,prometheus
+
+app:
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+
+  security:
+    audience: ${OIDC_AUDIENCE:neighbourlink-api}
